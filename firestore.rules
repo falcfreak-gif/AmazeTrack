@@ -1,0 +1,1624 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Strictly require verified Google / Gmail authentication (blocks guests & anonymous users)
+    function isSignedIn() {
+      return request.auth != null &&
+             request.auth.token.email is string &&
+             request.auth.token.email.size() >= 5 &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == 'falcfreak@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function existing() { return resource.data; }
+    function incoming() { return request.resource.data; }
+
+    function isValidUser(data) {
+      return (!data.keys().hasAny(['name']) || (data.name is string && data.name.size() <= 100)) &&
+             (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() >= 5 && data.email.size() <= 254)) &&
+             (!data.keys().hasAny(['authProvider']) || (data.authProvider is string && data.authProvider == 'google.com')) &&
+             (!data.keys().hasAny(['emailVerified']) || data.emailVerified == true) &&
+             (!data.keys().hasAny(['isGuest']) || data.isGuest == false) &&
+             (!data.keys().hasAny(['isAnonymous']) || data.isAnonymous == false) &&
+             (!data.keys().hasAny(['isSample']) || data.isSample == false) &&
+             (!data.keys().hasAny(['isBot']) || data.isBot == false) &&
+             (!data.keys().hasAny(['createdAt']) || data.createdAt is number) &&
+             (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 200000)) &&
+             (!data.keys().hasAny(['country']) || (data.country is string && data.country.size() <= 10)) &&
+             (!data.keys().hasAny(['units']) || (data.units in ['metric', 'imperial'])) &&
+             (!data.keys().hasAny(['age']) || (data.age is number && data.age >= 5 && data.age <= 120)) &&
+             (!data.keys().hasAny(['height']) || (data.height is number && data.height >= 30 && data.height <= 300)) &&
+             (!data.keys().hasAny(['weight']) || (data.weight is number && data.weight >= 10 && data.weight <= 500)) &&
+             (!data.keys().hasAny(['gender']) || (data.gender is string && data.gender.size() <= 50)) &&
+             (!data.keys().hasAny(['runningLevel']) || (data.runningLevel is string && data.runningLevel.size() <= 50)) &&
+             (!data.keys().hasAny(['fitnessExperience']) || (data.fitnessExperience is string && data.fitnessExperience in ['beginner', 'intermediate', 'advanced'])) &&
+             (!data.keys().hasAny(['primaryGoal']) || (data.primaryGoal is string && data.primaryGoal.size() <= 40)) &&
+             (!data.keys().hasAny(['workoutCategories']) || (data.workoutCategories is list && data.workoutCategories.size() <= 6 && (data.workoutCategories.size() == 0 || data.workoutCategories[0] is string))) &&
+             (!data.keys().hasAny(['weeklyGoalKm']) || (data.weeklyGoalKm is number && data.weeklyGoalKm >= 0 && data.weeklyGoalKm <= 2000)) &&
+             (!data.keys().hasAny(['weeklyWorkoutsTarget']) || (data.weeklyWorkoutsTarget is number && data.weeklyWorkoutsTarget >= 1 && data.weeklyWorkoutsTarget <= 14)) &&
+             (!data.keys().hasAny(['onboardingCompleted']) || data.onboardingCompleted is bool) &&
+             (!data.keys().hasAny(['updatedAt']) || data.updatedAt is number) &&
+             (!data.keys().hasAny(['totalTasksCompleted']) || data.totalTasksCompleted is number) &&
+             (!data.keys().hasAny(['totalXp']) || data.totalXp is number) &&
+             (!data.keys().hasAny(['totalDistance']) || data.totalDistance is number) &&
+             (!data.keys().hasAny(['runsCount']) || data.runsCount is number) &&
+             (!data.keys().hasAny(['soloRunsCount']) || data.soloRunsCount is number) &&
+             (!data.keys().hasAny(['duoRunsCount']) || data.duoRunsCount is number) &&
+             (!data.keys().hasAny(['soloDistance']) || data.soloDistance is number) &&
+             (!data.keys().hasAny(['duoDistance']) || data.duoDistance is number) &&
+             (!data.keys().hasAny(['totalDuration']) || data.totalDuration is number) &&
+             (!data.keys().hasAny(['totalSteps']) || data.totalSteps is number) &&
+             (!data.keys().hasAny(['eventFinishesCount']) || data.eventFinishesCount is number) &&
+             (!data.keys().hasAny(['taskStreak']) || data.taskStreak is number) &&
+             (!data.keys().hasAny(['lastTaskDate']) || (data.lastTaskDate is string && data.lastTaskDate.size() <= 20)) &&
+             (!data.keys().hasAny(['todayCompletedCount']) || data.todayCompletedCount is number) &&
+             (!data.keys().hasAny(['todayTotalTasks']) || data.todayTotalTasks is number) &&
+             (!data.keys().hasAny(['todayCompletedAll']) || data.todayCompletedAll is bool) &&
+             (!data.keys().hasAny(['todayKey']) || (data.todayKey is string && data.todayKey.size() <= 20)) &&
+             (!data.keys().hasAny(['todayCompletedIds']) || data.todayCompletedIds is list) &&
+             (!data.keys().hasAny(['crewmates']) || data.crewmates is list) &&
+             (!data.keys().hasAny(['crewmateIds']) || data.crewmateIds is list) &&
+             (!data.keys().hasAny(['totalTrainingSessions']) || data.totalTrainingSessions is number) &&
+             (!data.keys().hasAny(['totalTrainingSets']) || data.totalTrainingSets is number) &&
+             (!data.keys().hasAny(['totalTrainingReps']) || data.totalTrainingReps is number) &&
+             (!data.keys().hasAny(['isOnline']) || data.isOnline is bool) &&
+             (!data.keys().hasAny(['inApp']) || data.inApp is bool) &&
+             (!data.keys().hasAny(['isPrivateAccount']) || data.isPrivateAccount is bool) &&
+             (!data.keys().hasAny(['bio']) || (data.bio is string && data.bio.size() <= 160)) &&
+             (!data.keys().hasAny(['lastSeen']) || data.lastSeen is number);
+    }
+
+    function isValidTraining(data) {
+      return data.keys().hasAll([
+               'userId', 'exerciseId', 'exerciseName', 'category', 'muscleGroup',
+               'trackingMode', 'metricType', 'sets', 'totalSets', 'totalReps',
+               'totalHoldSec', 'totalVolumeKg', 'durationSec', 'estimatedCalories',
+               'date', 'dayKey'
+             ]) &&
+             data.keys().hasOnly([
+               'userId', 'exerciseId', 'exerciseName', 'category', 'muscleGroup',
+               'trackingMode', 'metricType', 'sets', 'totalSets', 'totalReps',
+               'totalHoldSec', 'totalVolumeKg', 'durationSec', 'estimatedCalories',
+               'notes', 'visibility', 'date', 'dayKey'
+             ]) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.exerciseId is string && data.exerciseId.size() > 0 && data.exerciseId.size() <= 80 &&
+             data.exerciseName is string && data.exerciseName.size() > 0 && data.exerciseName.size() <= 100 &&
+             data.category in ['bodyweight', 'strength', 'weight_loss', 'core'] &&
+             data.muscleGroup is string && data.muscleGroup.size() <= 100 &&
+             data.trackingMode in ['ai_camera', 'timer', 'mixed'] &&
+             data.metricType in ['reps', 'hold'] &&
+             data.sets is list && data.sets.size() >= 1 && data.sets.size() <= 50 && data.sets[0] is map &&
+             data.totalSets is number && data.totalSets >= 1 && data.totalSets <= 50 &&
+             data.totalReps is number && data.totalReps >= 0 && data.totalReps <= 500000 &&
+             data.totalHoldSec is number && data.totalHoldSec >= 0 && data.totalHoldSec <= 864000 &&
+             data.totalVolumeKg is number && data.totalVolumeKg >= 0 && data.totalVolumeKg <= 10000000 &&
+             data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 86400 &&
+             data.estimatedCalories is number && data.estimatedCalories >= 0 && data.estimatedCalories <= 50000 &&
+             (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 300)) &&
+             (!data.keys().hasAny(['visibility']) || data.visibility in ['public', 'private']) &&
+             data.date is number &&
+             data.dayKey is string && data.dayKey.size() > 0 && data.dayKey.size() <= 20;
+    }
+
+    function isValidFoodScan(data, scanId) {
+      return data.keys().hasAll([
+               'id', 'userId', 'foodName', 'scanMethod', 'sourceType',
+               'sourceLabel', 'confidence', 'portionSizeLabel', 'createdAt'
+             ]) &&
+             data.id == scanId &&
+             data.userId == request.auth.uid &&
+             data.foodName is string && data.foodName.size() >= 1 && data.foodName.size() <= 140 &&
+             data.scanMethod in ['camera', 'barcode', 'label', 'manual', 'recipe'] &&
+             data.sourceType in [
+               'open_food_facts', 'label_ocr', 'nutrition_db_ai', 'recipe_db', 'manual',
+               'on_device_tfjs', 'offline_tesseract_ocr', 'offline_cache'
+             ] &&
+             data.sourceLabel is string && data.sourceLabel.size() <= 120 &&
+             data.confidence in ['high', 'medium', 'low', 'measured'] &&
+             data.portionSizeLabel is string && data.portionSizeLabel.size() <= 120 &&
+             (!data.keys().hasAny(['category']) || (data.category is string && data.category.size() <= 80)) &&
+             (!data.keys().hasAny(['cuisine']) || (data.cuisine is string && data.cuisine.size() <= 60)) &&
+             (!data.keys().hasAny(['estimatedWeightGrams']) || data.estimatedWeightGrams == null || (data.estimatedWeightGrams is number && data.estimatedWeightGrams >= 0 && data.estimatedWeightGrams <= 10000)) &&
+             (!data.keys().hasAny(['ingredients']) || (data.ingredients is list && data.ingredients.size() <= 30)) &&
+             (!data.keys().hasAny(['allergens']) || (data.allergens is list && data.allergens.size() <= 20)) &&
+             (!data.keys().hasAny(['imageDataUrl']) || data.imageDataUrl == null || (data.imageDataUrl is string && data.imageDataUrl.size() <= 300000)) &&
+             (!data.keys().hasAny(['ingredientsText']) || data.ingredientsText == null || (data.ingredientsText is string && data.ingredientsText.size() <= 1500)) &&
+             data.createdAt is number;
+    }
+
+    function isValidFoodLogEntry(data, entryId) {
+      return data.keys().hasAll([
+               'id', 'userId', 'dayKey', 'mealSlot', 'foodName',
+               'sourceType', 'sourceLabel', 'calories', 'proteinG',
+               'carbsG', 'fatG', 'fibreG', 'createdAt'
+             ]) &&
+             data.id == entryId &&
+             data.userId == request.auth.uid &&
+             data.dayKey is string && data.dayKey.size() >= 1 && data.dayKey.size() <= 20 &&
+             data.mealSlot in ['breakfast', 'lunch', 'dinner', 'snack'] &&
+             data.foodName is string && data.foodName.size() >= 1 && data.foodName.size() <= 140 &&
+             data.sourceType in [
+               'open_food_facts', 'label_ocr', 'nutrition_db_ai', 'recipe_db', 'manual',
+               'on_device_tfjs', 'offline_tesseract_ocr', 'offline_cache'
+             ] &&
+             data.sourceLabel is string && data.sourceLabel.size() <= 120 &&
+             data.calories is number && data.calories >= 0 && data.calories <= 20000 &&
+             data.proteinG is number && data.proteinG >= 0 && data.proteinG <= 2000 &&
+             data.carbsG is number && data.carbsG >= 0 && data.carbsG <= 2000 &&
+             data.fatG is number && data.fatG >= 0 && data.fatG <= 2000 &&
+             data.fibreG is number && data.fibreG >= 0 && data.fibreG <= 500 &&
+             data.createdAt is number;
+    }
+
+    function isValidFavoriteRecipe(data, recipeId) {
+      return data.keys().hasAll(['recipeId', 'recipeName', 'savedAt']) &&
+             data.keys().hasOnly(['recipeId', 'recipeName', 'savedAt']) &&
+             data.recipeId == recipeId &&
+             data.recipeName is string && data.recipeName.size() >= 1 && data.recipeName.size() <= 120 &&
+             data.savedAt is number;
+    }
+
+    function isValidFollowEdge(data) {
+      return data.keys().hasAll(['userId', 'name', 'status', 'followedAt']) &&
+             data.keys().hasOnly(['userId', 'name', 'photoUrl', 'status', 'followedAt']) &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() <= 100 &&
+             (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 200000)) &&
+             data.status in ['active'] &&
+             data.followedAt is number;
+    }
+
+    function isValidFollowRequest(data) {
+      return data.keys().hasAll(['requestId', 'fromUserId', 'fromUserName', 'toUserId', 'status', 'createdAt']) &&
+             data.keys().hasOnly([
+               'requestId', 'fromUserId', 'fromUserName', 'fromUserPhotoUrl',
+               'toUserId', 'toUserName', 'toUserPhotoUrl', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.requestId is string && data.requestId.size() > 0 && data.requestId.size() <= 260 &&
+             data.fromUserId is string && data.fromUserId.size() > 0 && data.fromUserId.size() <= 128 &&
+             data.fromUserName is string && data.fromUserName.size() <= 100 &&
+             (!data.keys().hasAny(['fromUserPhotoUrl']) || (data.fromUserPhotoUrl is string && data.fromUserPhotoUrl.size() <= 200000)) &&
+             data.toUserId is string && data.toUserId.size() > 0 && data.toUserId.size() <= 128 &&
+             data.fromUserId != data.toUserId &&
+             (!data.keys().hasAny(['toUserName']) || (data.toUserName is string && data.toUserName.size() <= 100)) &&
+             (!data.keys().hasAny(['toUserPhotoUrl']) || (data.toUserPhotoUrl is string && data.toUserPhotoUrl.size() <= 200000)) &&
+             data.status in ['pending', 'accepted', 'declined'] &&
+             data.createdAt is number &&
+             (!data.keys().hasAny(['updatedAt']) || data.updatedAt is number);
+    }
+
+    function isValidFollowNotification(data, notifId) {
+      return data.keys().hasAll(['id', 'recipientId', 'actorId', 'actorName', 'type', 'message', 'read', 'createdAt']) &&
+             data.keys().hasOnly([
+               'id', 'recipientId', 'actorId', 'actorName', 'actorPhotoUrl',
+               'type', 'message', 'read', 'createdAt'
+             ]) &&
+             data.id == notifId &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 200 &&
+             data.recipientId is string && data.recipientId.size() > 0 && data.recipientId.size() <= 128 &&
+             data.actorId is string && data.actorId.size() > 0 && data.actorId.size() <= 128 &&
+             data.recipientId != data.actorId &&
+             data.actorName is string && data.actorName.size() <= 100 &&
+             (!data.keys().hasAny(['actorPhotoUrl']) || (data.actorPhotoUrl is string && data.actorPhotoUrl.size() <= 200000)) &&
+             data.type in ['started_following', 'follow_accepted'] &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 260 &&
+             data.read is bool &&
+             data.createdAt is number;
+    }
+
+    function isPublicAthleteAccount(uid) {
+      return !exists(/databases/$(database)/documents/users/$(uid)) ||
+             !get(/databases/$(database)/documents/users/$(uid)).data.keys().hasAny(['isPrivateAccount']) ||
+             get(/databases/$(database)/documents/users/$(uid)).data.isPrivateAccount == false;
+    }
+
+    function hasFollowApprovalAfter(followerUid, targetUid) {
+      return (
+        exists(/databases/$(database)/documents/followRequests/$(followerUid + '_' + targetUid)) &&
+        get(/databases/$(database)/documents/followRequests/$(followerUid + '_' + targetUid)).data.status == 'accepted'
+      ) || (
+        existsAfter(/databases/$(database)/documents/followRequests/$(followerUid + '_' + targetUid)) &&
+        getAfter(/databases/$(database)/documents/followRequests/$(followerUid + '_' + targetUid)).data.status == 'accepted'
+      );
+    }
+
+    function areUsersCrewmates(uidA, uidB) {
+      return (
+        exists(/databases/$(database)/documents/users/$(uidA)) &&
+        get(/databases/$(database)/documents/users/$(uidA)).data.keys().hasAny(['crewmates']) &&
+        get(/databases/$(database)/documents/users/$(uidA)).data.crewmates is list &&
+        uidB in get(/databases/$(database)/documents/users/$(uidA)).data.crewmates
+      ) || (
+        exists(/databases/$(database)/documents/users/$(uidB)) &&
+        get(/databases/$(database)/documents/users/$(uidB)).data.keys().hasAny(['crewmates']) &&
+        get(/databases/$(database)/documents/users/$(uidB)).data.crewmates is list &&
+        uidA in get(/databases/$(database)/documents/users/$(uidB)).data.crewmates
+      );
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll(['email']) &&
+                       incoming().email.lower() == request.auth.token.email.lower() &&
+                       isValidUser(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidUser(incoming()) && (
+        (
+          request.auth.uid == userId &&
+          (!incoming().keys().hasAny(['email']) || incoming().email.lower() == request.auth.token.email.lower())
+        ) ||
+        (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['crewmates', 'crewmateIds'])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(userId) && (
+        request.auth.uid == userId ||
+        isAdmin() ||
+        userId == 'coach_sarah_run8' ||
+        resource.data.isGuest == true ||
+        resource.data.isAnonymous == true ||
+        resource.data.isBot == true ||
+        resource.data.isSample == true
+      );
+
+      match /connections/{connectionId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && (request.auth.uid == userId || request.auth.uid == connectionId);
+      }
+      match /crewmates/{crewmateId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && (request.auth.uid == userId || request.auth.uid == crewmateId);
+      }
+      match /following/{targetId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(targetId);
+        allow list: if isSignedIn() && isValidId(userId);
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(targetId) &&
+                                 userId != targetId &&
+                                 isValidFollowEdge(incoming()) &&
+                                 incoming().userId == targetId && (
+          (
+            request.auth.uid == userId && (
+              isPublicAthleteAccount(targetId) ||
+              hasFollowApprovalAfter(userId, targetId) ||
+              areUsersCrewmates(userId, targetId)
+            )
+          ) || (
+            request.auth.uid == targetId && (
+              hasFollowApprovalAfter(userId, targetId) ||
+              areUsersCrewmates(userId, targetId)
+            )
+          )
+        );
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(targetId) &&
+                         (request.auth.uid == userId || request.auth.uid == targetId);
+      }
+      match /followers/{followerId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(followerId);
+        allow list: if isSignedIn() && isValidId(userId);
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(followerId) &&
+                                 userId != followerId &&
+                                 isValidFollowEdge(incoming()) &&
+                                 incoming().userId == followerId && (
+          request.auth.uid == userId || (
+            request.auth.uid == followerId && (
+              isPublicAthleteAccount(userId) ||
+              hasFollowApprovalAfter(followerId, userId) ||
+              areUsersCrewmates(followerId, userId)
+            )
+          )
+        );
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(followerId) &&
+                         (request.auth.uid == userId || request.auth.uid == followerId);
+      }
+      match /notifications/{notificationId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notificationId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         isValidFollowNotification(incoming(), notificationId) &&
+                         incoming().recipientId == userId &&
+                         incoming().actorId == request.auth.uid &&
+                         incoming().read == false && (
+          isPublicAthleteAccount(userId) ||
+          hasFollowApprovalAfter(request.auth.uid, userId) ||
+          (incoming().type == 'follow_accepted' && hasFollowApprovalAfter(userId, request.auth.uid)) ||
+          areUsersCrewmates(request.auth.uid, userId) ||
+          exists(/databases/$(database)/documents/users/$(userId)/followers/$(request.auth.uid))
+        );
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         request.auth.uid == userId &&
+                         isValidFollowNotification(incoming(), notificationId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notificationId) &&
+                         request.auth.uid == userId;
+      }
+      match /runs/{runId} {
+        allow read: if isSignedIn();
+        allow write: if isSignedIn() && request.auth.uid == userId;
+      }
+      match /trainings/{trainingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(trainingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(trainingId) &&
+                         request.auth.uid == userId &&
+                         isValidTraining(incoming()) &&
+                         incoming().userId == request.auth.uid;
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(trainingId) &&
+                         request.auth.uid == userId &&
+                         isValidTraining(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().date == existing().date;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(trainingId) && request.auth.uid == userId;
+      }
+      match /foodScans/{scanId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(scanId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(scanId) &&
+                                 request.auth.uid == userId &&
+                                 isValidFoodScan(incoming(), scanId);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(scanId) && request.auth.uid == userId;
+      }
+      match /foodLog/{entryId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(entryId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(entryId) &&
+                                 request.auth.uid == userId &&
+                                 isValidFoodLogEntry(incoming(), entryId);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(entryId) && request.auth.uid == userId;
+      }
+      match /favoriteRecipes/{recipeId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(recipeId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(recipeId) &&
+                                 request.auth.uid == userId &&
+                                 isValidFavoriteRecipe(incoming(), recipeId);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(recipeId) && request.auth.uid == userId;
+      }
+      match /clubMemberships/{clubId} {
+        // Lightweight per-user index for invite-only club lookup and challenge sync
+        allow read, write: if isSignedIn() && isValidId(userId) && isValidId(clubId) && request.auth.uid == userId;
+      }
+    }
+
+    match /requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        requestId.matches('.*' + request.auth.uid + '.*') ||
+        (resource != null && (
+          resource.data.fromUserId == request.auth.uid ||
+          resource.data.toUserId == request.auth.uid
+        ))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.fromUserId == request.auth.uid ||
+        resource.data.toUserId == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(requestId) && (
+        request.resource.data.fromUserId == request.auth.uid
+      );
+      allow update, delete: if isSignedIn() && isValidId(requestId) && (
+        resource.data.fromUserId == request.auth.uid ||
+        resource.data.toUserId == request.auth.uid
+      );
+    }
+
+    match /connections/{connectionId} {
+      allow read: if isSignedIn() && (
+        connectionId.matches('.*' + request.auth.uid + '.*') ||
+        (resource != null && resource.data.users != null && request.auth.uid in resource.data.users)
+      );
+      allow create: if isSignedIn() && (
+        connectionId.matches('.*' + request.auth.uid + '.*') ||
+        (request.resource.data.users != null && request.auth.uid in request.resource.data.users)
+      );
+      allow update, delete: if isSignedIn() && (
+        connectionId.matches('.*' + request.auth.uid + '.*') ||
+        (resource != null && resource.data.users != null && request.auth.uid in resource.data.users)
+      );
+    }
+
+    match /connectionRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        requestId.matches('.*' + request.auth.uid + '.*') ||
+        (resource != null && (
+          resource.data.fromUserId == request.auth.uid ||
+          resource.data.toUserId == request.auth.uid
+        ))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.fromUserId == request.auth.uid ||
+        resource.data.toUserId == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(requestId) && (
+        request.resource.data.fromUserId == request.auth.uid
+      );
+      allow update, delete: if isSignedIn() && isValidId(requestId) && (
+        resource.data.fromUserId == request.auth.uid ||
+        resource.data.toUserId == request.auth.uid
+      );
+    }
+
+    match /followRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        (resource == null && (
+          requestId.matches('^' + request.auth.uid + '_.*') ||
+          requestId.matches('.*_' + request.auth.uid + '$')
+        )) ||
+        (resource != null && (
+          resource.data.fromUserId == request.auth.uid ||
+          resource.data.toUserId == request.auth.uid
+        ))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.fromUserId == request.auth.uid ||
+        resource.data.toUserId == request.auth.uid
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidFollowRequest(incoming()) &&
+                       incoming().fromUserId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       requestId == (incoming().fromUserId + '_' + incoming().toUserId);
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isValidFollowRequest(incoming()) &&
+                       incoming().fromUserId == existing().fromUserId &&
+                       incoming().toUserId == existing().toUserId &&
+                       incoming().createdAt == existing().createdAt && (
+        (
+          existing().fromUserId == request.auth.uid &&
+          incoming().status == 'pending'
+        ) || (
+          existing().toUserId == request.auth.uid &&
+          incoming().status in ['accepted', 'declined']
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(requestId) && (
+        (resource == null && (
+          requestId.matches('^' + request.auth.uid + '_.*') ||
+          requestId.matches('.*_' + request.auth.uid + '$')
+        )) ||
+        (resource != null && (
+          existing().fromUserId == request.auth.uid ||
+          existing().toUserId == request.auth.uid
+        ))
+      );
+    }
+
+    // Club RBAC & Privacy Helper Functions
+    function clubDoc(clubId) {
+      return get(/databases/$(database)/documents/communities/$(clubId));
+    }
+
+    function isClubOwner(clubId) {
+      return clubDoc(clubId).data.ownerId == request.auth.uid;
+    }
+
+    function isClubMember(clubId) {
+      return exists(/databases/$(database)/documents/communities/$(clubId)/members/$(request.auth.uid)) ||
+             isClubOwner(clubId);
+    }
+
+    function isClubAdminOrOwner(clubId) {
+      return isClubOwner(clubId) || (
+        exists(/databases/$(database)/documents/communities/$(clubId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/communities/$(clubId)/members/$(request.auth.uid)).data.role in ['owner', 'admin']
+      );
+    }
+
+    function hasPendingClubInvite(clubId) {
+      return exists(/databases/$(database)/documents/communities/$(clubId)/invitations/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/communities/$(clubId)/invitations/$(request.auth.uid)).data.status == 'pending';
+    }
+
+    function isClubPublic(clubId) {
+      return clubDoc(clubId).data.keys().hasAny(['privacy'])
+        ? clubDoc(clubId).data.privacy == 'public'
+        : clubDoc(clubId).data.isPublic == true;
+    }
+
+    function isClubPrivate(clubId) {
+      return clubDoc(clubId).data.keys().hasAny(['privacy'])
+        ? clubDoc(clubId).data.privacy == 'private'
+        : clubDoc(clubId).data.isPublic == false;
+    }
+
+    function isValidClubMetadata(data) {
+      return data.name is string &&
+             data.name.size() >= 3 &&
+             data.name.size() <= 100 &&
+             (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 500)) &&
+             (!data.keys().hasAny(['privacy']) || data.privacy in ['public', 'private', 'invite_only']) &&
+             (!data.keys().hasAny(['sport']) || (data.sport is string && data.sport.size() >= 2 && data.sport.size() <= 40 && data.sport.matches('^[a-z0-9_]+$'))) &&
+             (!data.keys().hasAny(['tags']) || (data.tags is list && data.tags.size() <= 3)) &&
+             (!data.keys().hasAny(['timezone']) || (data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 64)) &&
+             (!data.keys().hasAny(['location']) || (data.location is string && data.location.size() <= 120)) &&
+             (!data.keys().hasAny(['coverPhotoUrl']) || (data.coverPhotoUrl is string && data.coverPhotoUrl.size() <= 250000)) &&
+             (!data.keys().hasAny(['showActivityFeed']) || data.showActivityFeed is bool) &&
+             (!data.keys().hasAny(['showLeaderboardStats']) || data.showLeaderboardStats is bool) &&
+             (!data.keys().hasAny(['onlyAdminsCanPost']) || data.onlyAdminsCanPost is bool);
+    }
+
+    function isValidClubActivity(data, clubId) {
+      return data.keys().hasAll([
+               'id', 'clubId', 'sourceKind', 'sourceId', 'activityType',
+               'userId', 'userName', 'title', 'distanceKm', 'durationSec',
+               'elevationGainM', 'date', 'dayKey', 'syncedAt'
+             ]) &&
+             // Strict allowlist: GPS route arrays, polylines, and lat/lng coordinates are NEVER permitted
+             data.keys().hasOnly([
+               'id', 'clubId', 'sourceKind', 'sourceId', 'activityType',
+               'userId', 'userName', 'userPhotoUrl', 'title',
+               'distanceKm', 'durationSec', 'elevationGainM', 'pace',
+               'steps', 'calories', 'totalSets', 'totalReps', 'totalHoldSec',
+               'exerciseName', 'muscleGroup', 'metricType', 'isDuo',
+               'date', 'dayKey', 'syncedAt'
+             ]) &&
+             data.clubId == clubId &&
+             data.userId == request.auth.uid &&
+             data.sourceKind in ['run', 'training'] &&
+             data.activityType in ['run', 'bodyweight', 'strength', 'weight_loss', 'core'] &&
+             data.userName is string && data.userName.size() <= 100 &&
+             (!data.keys().hasAny(['userPhotoUrl']) || (data.userPhotoUrl is string && data.userPhotoUrl.size() <= 500)) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.distanceKm is number && data.distanceKm >= 0 && data.distanceKm <= 300 &&
+             data.durationSec is number && data.durationSec >= 1 && data.durationSec <= 86400 &&
+             data.elevationGainM is number && data.elevationGainM >= 0 && data.elevationGainM <= 20000 &&
+             (!data.keys().hasAny(['pace']) || (data.pace is number && data.pace >= 0 && data.pace <= 100)) &&
+             (!data.keys().hasAny(['steps']) || (data.steps is number && data.steps >= 0 && data.steps <= 500000)) &&
+             (!data.keys().hasAny(['calories']) || (data.calories is number && data.calories >= 0 && data.calories <= 50000)) &&
+             data.date is number &&
+             data.dayKey is string && data.dayKey.size() <= 20 &&
+             data.syncedAt is number;
+    }
+
+    match /communities/{communityId} {
+      // Invite-only clubs are strictly hidden from discovery and non-invited outsiders
+      allow get: if isSignedIn() && isValidId(communityId) && (
+        resource == null ||
+        !existing().keys().hasAny(['privacy']) ||
+        existing().privacy != 'invite_only' ||
+        existing().ownerId == request.auth.uid ||
+        exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)) ||
+        hasPendingClubInvite(communityId)
+      );
+      allow list: if isSignedIn() && (
+        resource.data.discoverable == true ||
+        resource.data.isPublic == true ||
+        resource.data.ownerId == request.auth.uid
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(communityId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().memberCount == 1 &&
+                       isValidClubMetadata(incoming());
+      allow update: if isSignedIn() && isValidId(communityId) && (
+        // Owner editing club details/privacy (ownerId unchanged)
+        (
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId == existing().ownerId &&
+          isValidClubMetadata(incoming())
+        ) ||
+        // Owner atomically transferring ownership to an existing active member
+        (
+          existing().ownerId == request.auth.uid &&
+          incoming().ownerId is string &&
+          incoming().ownerId != existing().ownerId &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['ownerId', 'updatedAt']) &&
+          exists(/databases/$(database)/documents/communities/$(communityId)/members/$(incoming().ownerId)) &&
+          getAfter(/databases/$(database)/documents/communities/$(communityId)/members/$(incoming().ownerId)).data.role == 'owner' &&
+          getAfter(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)).data.role == 'admin'
+        ) ||
+        // Counter sync strictly coupled to atomic membership change or authorized club admin/owner
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['memberCount']) &&
+          incoming().memberCount is number &&
+          incoming().memberCount >= 0 &&
+          (
+            (
+              incoming().memberCount == existing().memberCount + 1 && (
+                (
+                  !exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)) &&
+                  existsAfter(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid))
+                ) ||
+                isClubAdminOrOwner(communityId)
+              )
+            ) ||
+            (
+              incoming().memberCount == existing().memberCount - 1 && (
+                (
+                  exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid)) &&
+                  !existsAfter(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid))
+                ) ||
+                isClubAdminOrOwner(communityId)
+              )
+            )
+          )
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(communityId) && existing().ownerId == request.auth.uid;
+
+      match /members/{memberId} {
+        // Public clubs expose member roster; Private and Invite-only clubs restrict roster strictly to members
+        allow get: if isSignedIn() && isValidId(communityId) && isValidId(memberId) && (
+          request.auth.uid == memberId ||
+          isClubMember(communityId) ||
+          isClubPublic(communityId)
+        );
+        allow list: if isSignedIn() && isValidId(communityId) && (
+          isClubMember(communityId) ||
+          isClubPublic(communityId)
+        );
+        allow create: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isValidId(memberId) &&
+                         incoming().userId == memberId &&
+                         incoming().role in ['owner', 'admin', 'member'] && (
+          // Club creator creating initial owner record
+          (
+            request.auth.uid == memberId &&
+            incoming().role == 'owner' &&
+            getAfter(/databases/$(database)/documents/communities/$(communityId)).data.ownerId == request.auth.uid
+          ) ||
+          // Instant self-join on Public clubs
+          (
+            request.auth.uid == memberId &&
+            incoming().role == 'member' &&
+            isClubPublic(communityId)
+          ) ||
+          // Accepting a pending club invitation
+          (
+            request.auth.uid == memberId &&
+            incoming().role == 'member' &&
+            hasPendingClubInvite(communityId)
+          ) ||
+          // Owner or Admin approving a member
+          (
+            isClubAdminOrOwner(communityId) &&
+            incoming().role == 'member'
+          )
+        );
+        allow update: if isSignedIn() && isValidId(communityId) && isValidId(memberId) && (
+          // Owner promoting/demoting between admin and member
+          (
+            isClubOwner(communityId) &&
+            memberId != request.auth.uid &&
+            existing().role != 'owner' &&
+            incoming().role in ['admin', 'member'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role'])
+          ) ||
+          // Owner executing atomic ownership transfer
+          (
+            isClubOwner(communityId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['role']) && (
+              (
+                memberId != request.auth.uid &&
+                incoming().role == 'owner' &&
+                getAfter(/databases/$(database)/documents/communities/$(communityId)).data.ownerId == memberId
+              ) || (
+                memberId == request.auth.uid &&
+                incoming().role == 'admin' &&
+                getAfter(/databases/$(database)/documents/communities/$(communityId)).data.ownerId != request.auth.uid
+              )
+            )
+          ) ||
+          // Owner profile sync on own owner doc
+          (
+            isClubOwner(communityId) &&
+            memberId == request.auth.uid &&
+            incoming().role == 'owner'
+          )
+        );
+        allow delete: if isSignedIn() && isValidId(communityId) && isValidId(memberId) && (
+          // Non-owner leaving club (owners must transfer ownership first or delete club)
+          (
+            request.auth.uid == memberId &&
+            existing().role != 'owner' &&
+            !isClubOwner(communityId)
+          ) ||
+          // Owner removing any non-owner or cleaning up during club deletion
+          isClubOwner(communityId) ||
+          // Admin removing regular members only (cannot remove owner or other admins)
+          (
+            isClubAdminOrOwner(communityId) &&
+            existing().role == 'member'
+          )
+        );
+      }
+
+      match /activities/{activityId} {
+        // Public clubs allow non-members to view sanitized, GPS-free activities; Private/Invite-only clubs restrict strictly to members
+        allow get, list: if isSignedIn() && isValidId(communityId) && (
+          isClubPublic(communityId) ||
+          isClubMember(communityId)
+        );
+        allow create, update: if isSignedIn() &&
+                                 isValidId(communityId) &&
+                                 isValidId(activityId) &&
+                                 isClubMember(communityId) &&
+                                 isValidClubActivity(incoming(), communityId);
+        allow delete: if isSignedIn() && isValidId(communityId) && isValidId(activityId) && (
+          existing().userId == request.auth.uid ||
+          isClubAdminOrOwner(communityId)
+        );
+      }
+
+      match /messages/{messageId} {
+        allow read: if isSignedIn() && isValidId(communityId) && isClubMember(communityId);
+        allow create: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isClubMember(communityId) &&
+                         incoming().senderId == request.auth.uid &&
+                         (!clubDoc(communityId).data.keys().hasAny(['onlyAdminsCanPost']) ||
+                          clubDoc(communityId).data.onlyAdminsCanPost == false ||
+                          isClubAdminOrOwner(communityId));
+        allow delete: if isSignedIn() && isValidId(communityId) && (
+          existing().senderId == request.auth.uid ||
+          isClubAdminOrOwner(communityId)
+        );
+      }
+
+      match /joinRequests/{applicantUid} {
+        allow get: if isSignedIn() && isValidId(communityId) && isValidId(applicantUid) && (
+          request.auth.uid == applicantUid ||
+          isClubAdminOrOwner(communityId)
+        );
+        allow list: if isSignedIn() && isValidId(communityId) && isClubAdminOrOwner(communityId);
+        allow create: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isValidId(applicantUid) &&
+                         request.auth.uid == applicantUid &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().status == 'pending' &&
+                         isClubPrivate(communityId);
+        allow update: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isValidId(applicantUid) &&
+                         isClubAdminOrOwner(communityId) &&
+                         incoming().status in ['approved', 'rejected'];
+        allow delete: if isSignedIn() && isValidId(communityId) && isValidId(applicantUid) && (
+          request.auth.uid == applicantUid ||
+          isClubOwner(communityId)
+        );
+      }
+
+      match /invitations/{invitedUid} {
+        allow get: if isSignedIn() && isValidId(communityId) && isValidId(invitedUid) && (
+          request.auth.uid == invitedUid ||
+          isClubAdminOrOwner(communityId)
+        );
+        allow list: if isSignedIn() && isValidId(communityId) && isClubAdminOrOwner(communityId);
+        allow create: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isValidId(invitedUid) &&
+                         isClubAdminOrOwner(communityId) &&
+                         incoming().invitedUserId == invitedUid &&
+                         incoming().status == 'pending';
+        allow update: if isSignedIn() && isValidId(communityId) && isValidId(invitedUid) && (
+          (
+            isClubAdminOrOwner(communityId) &&
+            incoming().status in ['pending', 'revoked']
+          ) || (
+            request.auth.uid == invitedUid &&
+            existing().status == 'pending' &&
+            incoming().status in ['accepted', 'declined']
+          )
+        );
+        allow delete: if isSignedIn() && isValidId(communityId) && isClubAdminOrOwner(communityId);
+      }
+
+      match /challenges/{challengeId} {
+        allow read: if isSignedIn() && isValidId(communityId) && isClubMember(communityId);
+        allow create, update: if isSignedIn() &&
+                                 isValidId(communityId) &&
+                                 isValidId(challengeId) &&
+                                 isClubAdminOrOwner(communityId) &&
+                                 incoming().title is string &&
+                                 incoming().title.size() >= 1 &&
+                                 incoming().title.size() <= 120 &&
+                                 incoming().mode in ['target', 'total'] &&
+                                 incoming().metric in ['distance_km', 'duration_min', 'elevation_m', 'activity_count'] &&
+                                 incoming().participationMode in ['auto_all_members', 'opt_in'] &&
+                                 incoming().status in ['upcoming', 'active', 'completed', 'cancelled'];
+        allow delete: if isSignedIn() && isValidId(communityId) && isClubOwner(communityId);
+
+        match /entries/{entryUserId} {
+          allow read: if isSignedIn() && isValidId(communityId) && isClubMember(communityId);
+          allow create, update: if isSignedIn() &&
+                                   isValidId(communityId) &&
+                                   isValidId(challengeId) &&
+                                   isValidId(entryUserId) &&
+                                   isClubMember(communityId) &&
+                                   request.auth.uid == entryUserId &&
+                                   incoming().userId == request.auth.uid &&
+                                   incoming().score is number &&
+                                   incoming().score >= 0;
+          allow delete: if isSignedIn() && isValidId(communityId) && (
+            request.auth.uid == entryUserId ||
+            isClubOwner(communityId)
+          );
+        }
+      }
+
+      match /clubEvents/{eventId} {
+        allow read: if isSignedIn() && isValidId(communityId) && isClubMember(communityId);
+        allow create: if isSignedIn() &&
+                         isValidId(communityId) &&
+                         isValidId(eventId) &&
+                         isClubAdminOrOwner(communityId) &&
+                         incoming().title is string &&
+                         incoming().title.size() >= 1 &&
+                         incoming().title.size() <= 120 &&
+                         incoming().locationType in ['in_person', 'virtual'] &&
+                         incoming().status in ['upcoming', 'in_progress', 'completed', 'cancelled'];
+        allow update: if isSignedIn() && isValidId(communityId) && isValidId(eventId) && (
+          (
+            isClubAdminOrOwner(communityId) &&
+            incoming().status in ['upcoming', 'in_progress', 'completed', 'cancelled']
+          ) || (
+            isClubMember(communityId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'goingCount', 'interestedCount', 'waitlistCount', 'offeredCount', 'updatedAt'
+            ]) &&
+            incoming().goingCount is number && incoming().goingCount >= 0 &&
+            incoming().interestedCount is number && incoming().interestedCount >= 0 &&
+            incoming().waitlistCount is number && incoming().waitlistCount >= 0 &&
+            incoming().offeredCount is number && incoming().offeredCount >= 0
+          )
+        );
+        allow delete: if isSignedIn() && isValidId(communityId) && isClubOwner(communityId);
+
+        match /rsvps/{rsvpUserId} {
+          allow read: if isSignedIn() && isValidId(communityId) && isClubMember(communityId);
+          allow create: if isSignedIn() &&
+                           isValidId(communityId) &&
+                           isValidId(eventId) &&
+                           isValidId(rsvpUserId) &&
+                           isClubMember(communityId) &&
+                           request.auth.uid == rsvpUserId &&
+                           incoming().userId == request.auth.uid &&
+                           incoming().status in ['going', 'interested', 'not_going', 'waitlisted'];
+          allow update: if isSignedIn() &&
+                           isValidId(communityId) &&
+                           isValidId(eventId) &&
+                           isValidId(rsvpUserId) &&
+                           isClubMember(communityId) &&
+                           incoming().userId == existing().userId && (
+            (
+              request.auth.uid == rsvpUserId &&
+              incoming().status in ['going', 'interested', 'not_going', 'waitlisted', 'waitlist_offered']
+            ) || (
+              isClubAdminOrOwner(communityId) &&
+              incoming().status in ['going', 'interested', 'not_going', 'waitlisted', 'waitlist_offered']
+            ) || (
+              // Transactional FIFO waitlist offer promotion when another member frees a spot
+              existing().status == 'waitlisted' &&
+              incoming().status == 'waitlist_offered' &&
+              incoming().offerExpiresAt is number
+            ) || (
+              // Transactional lazy expiry of an overdue waitlist offer
+              existing().status == 'waitlist_offered' &&
+              incoming().status == 'not_going' &&
+              incoming().offerExpiredAt is number
+            )
+          );
+          allow delete: if isSignedIn() && isValidId(communityId) && (
+            request.auth.uid == rsvpUserId ||
+            isClubOwner(communityId)
+          );
+        }
+      }
+    }
+
+    function isValidEvent(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.hostUserId is string && data.hostUserId.size() >= 1 && data.hostUserId.size() <= 128 &&
+             data.date is number &&
+             data.createdAt is number &&
+             (!data.keys().hasAny(['hostType']) || data.hostType in ['community', 'organization']) &&
+             (!data.keys().hasAny(['description']) || (data.description is string && data.description.size() <= 1000)) &&
+             (!data.keys().hasAny(['coverPhotoUrl']) || (data.coverPhotoUrl is string && data.coverPhotoUrl.size() <= 250000)) &&
+             (!data.keys().hasAny(['posterUrl']) || (data.posterUrl is string && data.posterUrl.size() <= 250000)) &&
+             (!data.keys().hasAny(['eventCategory']) || data.eventCategory in ['distance', 'non_track', 'sports']) &&
+             (!data.keys().hasAny(['sportId']) || data.sportId == null || (data.sportId is string && data.sportId.size() <= 64)) &&
+             (!data.keys().hasAny(['sportName']) || (data.sportName is string && data.sportName.size() <= 60)) &&
+             (!data.keys().hasAny(['formatDetails']) || (data.formatDetails is string && data.formatDetails.size() <= 120)) &&
+             (!data.keys().hasAny(['environment']) || data.environment in ['outdoor', 'indoor', 'mixed']) &&
+             (!data.keys().hasAny(['eventFormat']) || data.eventFormat in ['social', 'workout', 'competition']) &&
+             (!data.keys().hasAny(['eventMode']) || data.eventMode in ['in_person', 'virtual', 'hybrid']) &&
+             (!data.keys().hasAny(['eventType']) || data.eventType in ['in_person', 'virtual', 'hybrid', 'race_challenge']) &&
+             (!data.keys().hasAny(['visibility']) || data.visibility in ['public', 'unlisted', 'members_only']) &&
+             (!data.keys().hasAny(['registrationType']) || data.registrationType in ['free', 'paid']) &&
+             (!data.keys().hasAny(['clubPrivacy']) || data.clubPrivacy == null || data.clubPrivacy in ['public', 'private', 'invite_only']) &&
+             (!data.keys().hasAny(['clubEventKind']) || data.clubEventKind == null || data.clubEventKind in ['social', 'workout', 'competition', 'group_run', 'training', 'race']) &&
+             (!data.keys().hasAny(['startAtUtc']) || data.startAtUtc is number) &&
+             (!data.keys().hasAny(['startDateStr']) || (data.startDateStr is string && data.startDateStr.size() <= 20)) &&
+             (!data.keys().hasAny(['startTime24']) || (data.startTime24 is string && data.startTime24.size() <= 10)) &&
+             (!data.keys().hasAny(['time']) || (data.time is string && data.time.size() <= 30)) &&
+             (!data.keys().hasAny(['timezone']) || (data.timezone is string && data.timezone.size() <= 64)) &&
+             (!data.keys().hasAny(['surface']) || (data.surface is string && data.surface.size() <= 60)) &&
+             (!data.keys().hasAny(['paceGroups']) || (data.paceGroups is string && data.paceGroups.size() <= 160)) &&
+             (!data.keys().hasAny(['routeSummary']) || (data.routeSummary is string && data.routeSummary.size() <= 200)) &&
+             (!data.keys().hasAny(['changeNotice']) || (data.changeNotice is string && data.changeNotice.size() <= 300)) &&
+             (!data.keys().hasAny(['lastChangedAt']) || data.lastChangedAt == null || data.lastChangedAt is number) &&
+             (!data.keys().hasAny(['location']) || (data.location is string && data.location.size() <= 200)) &&
+             (!data.keys().hasAny(['meetingPoint']) || (data.meetingPoint is string && data.meetingPoint.size() <= 200)) &&
+             (!data.keys().hasAny(['virtualPlatform']) || (data.virtualPlatform is string && data.virtualPlatform.size() <= 80)) &&
+             (!data.keys().hasAny(['hasVirtualDetails']) || data.hasVirtualDetails is bool) &&
+             (!data.keys().hasAny(['locationLat']) || data.locationLat == null || (data.locationLat is number && data.locationLat >= -90 && data.locationLat <= 90)) &&
+             (!data.keys().hasAny(['locationLng']) || data.locationLng == null || (data.locationLng is number && data.locationLng >= -180 && data.locationLng <= 180)) &&
+             (!data.keys().hasAny(['distance']) || (data.distance is number && data.distance >= 0 && data.distance <= 1000)) &&
+             (!data.keys().hasAny(['requiresApproval']) || data.requiresApproval is bool) &&
+             (!data.keys().hasAny(['registrationDeadline']) || data.registrationDeadline == null || data.registrationDeadline is number) &&
+             (!data.keys().hasAny(['registrationClosed']) || data.registrationClosed is bool) &&
+             (!data.keys().hasAny(['hostIsParticipating']) || data.hostIsParticipating is bool) &&
+             (!data.keys().hasAny(['waitlistEnabled']) || data.waitlistEnabled is bool) &&
+             (!data.keys().hasAny(['waitlistWindowHours']) || data.waitlistWindowHours in [1, 6, 24]) &&
+             (!data.keys().hasAny(['maxParticipants']) || (data.maxParticipants is number && data.maxParticipants >= 0 && data.maxParticipants <= 100000)) &&
+             (!data.keys().hasAny(['attendeeCount']) || (data.attendeeCount is number && data.attendeeCount >= 0 && data.attendeeCount <= 100000)) &&
+             (!data.keys().hasAny(['interestedCount']) || (data.interestedCount is number && data.interestedCount >= 0 && data.interestedCount <= 100000)) &&
+             (!data.keys().hasAny(['waitlistCount']) || (data.waitlistCount is number && data.waitlistCount >= 0 && data.waitlistCount <= 100000)) &&
+             (!data.keys().hasAny(['offeredCount']) || (data.offeredCount is number && data.offeredCount >= 0 && data.offeredCount <= 100000)) &&
+             (!data.keys().hasAny(['pendingRequestCount']) || (data.pendingRequestCount is number && data.pendingRequestCount >= 0 && data.pendingRequestCount <= 100000)) &&
+             (!data.keys().hasAny(['checkedInCount']) || (data.checkedInCount is number && data.checkedInCount >= 0 && data.checkedInCount <= 100000)) &&
+             (!data.keys().hasAny(['waiverText']) || (data.waiverText is string && data.waiverText.size() <= 1500)) &&
+             (!data.keys().hasAny(['waiverVersion']) || data.waiverVersion == null || (data.waiverVersion is int && data.waiverVersion >= 1 && data.waiverVersion <= 1000)) &&
+             (!data.keys().hasAny(['podiumWinners']) || (
+               data.podiumWinners is list &&
+               data.podiumWinners.size() <= 3 &&
+               (data.podiumWinners.size() == 0 || data.status == 'completed')
+             )) &&
+             (!data.keys().hasAny(['podiumPublishedAt']) || data.podiumPublishedAt == null || data.podiumPublishedAt is number) &&
+             (!data.keys().hasAny(['podiumPublishedByName']) || (data.podiumPublishedByName is string && data.podiumPublishedByName.size() <= 120)) &&
+             (!data.keys().hasAny(['startedAt']) || data.startedAt == null || data.startedAt is number) &&
+             (!data.keys().hasAny(['startedByUserId']) || (data.startedByUserId is string && data.startedByUserId.size() <= 128)) &&
+             (!data.keys().hasAny(['startedByName']) || (data.startedByName is string && data.startedByName.size() <= 120)) &&
+             (!data.keys().hasAny(['endedAt']) || data.endedAt == null || data.endedAt is number) &&
+             (!data.keys().hasAny(['eventDurationSec']) || data.eventDurationSec == null || (data.eventDurationSec is number && data.eventDurationSec >= 0 && data.eventDurationSec <= 604800)) &&
+             (!data.keys().hasAny(['concludedAt']) || data.concludedAt == null || data.concludedAt is number) &&
+             (!data.keys().hasAny(['concludedByName']) || (data.concludedByName is string && data.concludedByName.size() <= 120)) &&
+             (!data.keys().hasAny(['cancelledAt']) || data.cancelledAt == null || data.cancelledAt is number) &&
+             (!data.keys().hasAny(['cancelledByName']) || (data.cancelledByName is string && data.cancelledByName.size() <= 120)) &&
+             (!data.keys().hasAny(['cancelReason']) || (data.cancelReason is string && data.cancelReason.size() <= 300)) &&
+             (!data.keys().hasAny(['updatedAt']) || data.updatedAt is number) &&
+             (!data.keys().hasAny(['status']) || data.status in ['draft', 'upcoming', 'registration_closed', 'advertised', 'happening_today', 'in_progress', 'completed', 'cancelled']) &&
+             // Mode-to-location consistency for in_person events
+             (!data.keys().hasAny(['eventMode']) || data.eventMode != 'in_person' ||
+               (data.keys().hasAny(['location']) && data.location is string && data.location.size() > 0) ||
+               (data.keys().hasAny(['locationLat']) && data.locationLat is number && data.keys().hasAny(['locationLng']) && data.locationLng is number)
+             ) &&
+             // Visibility & draft consistency
+             (!data.keys().hasAny(['status']) || data.status != 'draft' || data.isPublic == false) &&
+             (!data.keys().hasAny(['visibility']) || data.visibility != 'members_only' || (
+               data.keys().hasAny(['communityId']) && data.communityId is string && data.communityId.size() > 0 && data.isPublic == false
+             )) &&
+             (!data.keys().hasAny(['visibility']) || data.visibility != 'unlisted' || data.isPublic == false);
+    }
+
+    function isEventManagerData(data) {
+      return data.hostUserId == request.auth.uid ||
+             (data.keys().hasAny(['communityId']) && data.communityId is string && data.communityId.size() > 0 && isClubAdminOrOwner(data.communityId));
+    }
+
+    function isEventDraftData(data) {
+      return data.keys().hasAny(['status']) && data.status == 'draft';
+    }
+
+    function isEventMembersOnlyData(data) {
+      return (data.keys().hasAny(['visibility']) && data.visibility == 'members_only') ||
+             (!data.keys().hasAny(['visibility']) && data.isPublic == false && data.keys().hasAny(['communityId']) && data.communityId is string && data.communityId.size() > 0);
+    }
+
+    function isEventUnlistedData(data) {
+      return data.keys().hasAny(['visibility']) && data.visibility == 'unlisted';
+    }
+
+    function canGetEventData(data) {
+      return isEventDraftData(data)
+        ? isEventManagerData(data)
+        : isEventMembersOnlyData(data)
+        ? (isEventManagerData(data) || (data.keys().hasAny(['communityId']) && data.communityId is string && data.communityId.size() > 0 && isClubMember(data.communityId)))
+        : isEventUnlistedData(data)
+        ? true
+        : (data.isPublic == true || isEventManagerData(data));
+    }
+
+    function isConfirmedEventAttendee(eventId) {
+      return exists(/databases/$(database)/documents/events/$(eventId)/attendees/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/events/$(eventId)/attendees/$(request.auth.uid)).data.status in ['registered', 'checked_in', 'attended', 'accepted', 'going'];
+    }
+
+    function hasLockedEventCoreChanged(prev, next) {
+      return next.diff(prev).affectedKeys().hasAny([
+        'title', 'date', 'startAtUtc', 'startDateStr', 'startTime24', 'time', 'timezone',
+        'location', 'locationLat', 'locationLng', 'meetingPoint',
+        'eventMode', 'eventFormat', 'visibility', 'environment', 'waiverText'
+      ]);
+    }
+
+    function isValidAttendeeSelfWrite(data, prev, evt) {
+      let allowedSelfStatuses = ['registered', 'interested', 'awaiting_approval', 'waitlisted', 'cancelled', 'accepted', 'going'];
+      let wasAlreadySeatedOrOffered = prev != null && prev.status in ['registered', 'checked_in', 'attended', 'waitlist_offered', 'accepted', 'going'];
+      let requiresApprovalBypass =
+        evt.keys().hasAny(['requiresApproval']) &&
+        evt.requiresApproval == true &&
+        !isEventManagerData(evt) &&
+        !wasAlreadySeatedOrOffered &&
+        data.status in ['registered', 'accepted', 'going'];
+      let managerOnlyKeys = ['checkedInAt', 'checkedInByUserId', 'checkedInByName', 'attendanceMarkedAt', 'attendanceMarkedByName', 'respondedAt', 'respondedByName'];
+      let touchedManagerKeys = prev == null
+        ? data.keys().hasAny(managerOnlyKeys)
+        : data.diff(prev).affectedKeys().hasAny(managerOnlyKeys);
+      return data.userId == request.auth.uid &&
+             data.status in allowedSelfStatuses &&
+             !requiresApprovalBypass &&
+             !touchedManagerKeys;
+    }
+
+    match /events/{eventId} {
+      // Drafts: managers only. Members-only: club members/managers only. Unlisted: direct get by link only. Public: all signed-in users.
+      allow get: if isSignedIn() && isValidId(eventId) && (
+        resource == null ||
+        !existing().keys().hasAny(['isPublic']) ||
+        canGetEventData(existing())
+      );
+      allow list: if isSignedIn() && (
+        resource.data.isPublic == true ||
+        resource.data.hostUserId == request.auth.uid ||
+        (
+          resource.data.communityId is string &&
+          resource.data.communityId.size() > 0 &&
+          isClubMember(resource.data.communityId) &&
+          (!resource.data.keys().hasAny(['status']) || resource.data.status != 'draft' || isClubAdminOrOwner(resource.data.communityId))
+        )
+      );
+      allow create: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       incoming().hostUserId == request.auth.uid &&
+                       isValidEvent(incoming()) &&
+                       (!incoming().keys().hasAny(['registrationType']) || incoming().registrationType == 'free') && (
+                         !incoming().keys().hasAny(['communityId']) ||
+                         incoming().communityId == null ||
+                         incoming().communityId == '' ||
+                         (
+                           incoming().communityId is string &&
+                           isClubAdminOrOwner(incoming().communityId)
+                         )
+                       );
+      allow update: if isSignedIn() &&
+                       isValidId(eventId) &&
+                       isValidEvent(incoming()) &&
+                       incoming().hostUserId == existing().hostUserId &&
+                       incoming().createdAt == existing().createdAt && (
+        (
+          isEventManagerData(existing()) &&
+          (
+            !(existing().status in ['in_progress', 'completed', 'cancelled']) ||
+            !hasLockedEventCoreChanged(existing(), incoming())
+          )
+        ) ||
+        (
+          canGetEventData(existing()) &&
+          !isEventDraftData(existing()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'attendeeCount', 'interestedCount', 'waitlistCount', 'offeredCount', 'pendingRequestCount', 'finisherCount'
+          ]) &&
+          (!incoming().keys().hasAny(['attendeeCount']) || (
+            incoming().attendeeCount is number &&
+            incoming().attendeeCount >= 0 &&
+            incoming().attendeeCount >= existing().attendeeCount - 1 &&
+            incoming().attendeeCount <= existing().attendeeCount + 1 &&
+            (
+              incoming().attendeeCount <= existing().attendeeCount ||
+              (
+                existsAfter(/databases/$(database)/documents/events/$(eventId)/attendees/$(request.auth.uid)) &&
+                (!existing().keys().hasAny(['maxParticipants']) || existing().maxParticipants == 0 || incoming().attendeeCount <= existing().maxParticipants)
+              )
+            )
+          ))
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(eventId) && isEventManagerData(existing());
+
+      // Attendee-only private virtual links & instructions
+      match /privateDetails/{detailId} {
+        allow get, list: if isSignedIn() && isValidId(eventId) && isValidId(detailId) &&
+          exists(/databases/$(database)/documents/events/$(eventId)) && (
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data) ||
+            isConfirmedEventAttendee(eventId)
+          );
+        allow create, update: if isSignedIn() && isValidId(eventId) && isValidId(detailId) &&
+          (!incoming().keys().hasAny(['virtualMeetingUrl']) || (incoming().virtualMeetingUrl is string && incoming().virtualMeetingUrl.size() <= 300)) &&
+          (!incoming().keys().hasAny(['virtualMeetingDetails']) || (incoming().virtualMeetingDetails is string && incoming().virtualMeetingDetails.size() <= 600)) && (
+            (
+              exists(/databases/$(database)/documents/events/$(eventId)) &&
+              isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+            ) || (
+              existsAfter(/databases/$(database)/documents/events/$(eventId)) &&
+              getAfter(/databases/$(database)/documents/events/$(eventId)).data.hostUserId == request.auth.uid
+            )
+          );
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(detailId) &&
+          exists(/databases/$(database)/documents/events/$(eventId)) &&
+          isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data);
+      }
+
+      match /attendees/{attendeeId} {
+        allow read: if isSignedIn() && isValidId(eventId) && (
+          !exists(/databases/$(database)/documents/events/$(eventId)) ||
+          canGetEventData(get(/databases/$(database)/documents/events/$(eventId)).data)
+        );
+        allow create: if isSignedIn() && isValidId(eventId) && isValidId(attendeeId) && (
+          (
+            request.auth.uid == attendeeId &&
+            incoming().userId == request.auth.uid && (
+              (
+                exists(/databases/$(database)/documents/events/$(eventId)) &&
+                canGetEventData(get(/databases/$(database)/documents/events/$(eventId)).data) &&
+                isValidAttendeeSelfWrite(incoming(), null, get(/databases/$(database)/documents/events/$(eventId)).data)
+              ) || (
+                existsAfter(/databases/$(database)/documents/events/$(eventId)) &&
+                getAfter(/databases/$(database)/documents/events/$(eventId)).data.hostUserId == request.auth.uid
+              )
+            )
+          ) || (
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          )
+        );
+        allow update: if isSignedIn() && isValidId(eventId) && isValidId(attendeeId) && (
+          (
+            request.auth.uid == attendeeId &&
+            incoming().userId == request.auth.uid &&
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            canGetEventData(get(/databases/$(database)/documents/events/$(eventId)).data) &&
+            isValidAttendeeSelfWrite(incoming(), existing(), get(/databases/$(database)/documents/events/$(eventId)).data)
+          ) || (
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          )
+        );
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(attendeeId) && (
+          request.auth.uid == attendeeId ||
+          existing().userId == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          )
+        );
+      }
+
+      match /results/{resultId} {
+        allow read: if isSignedIn() && isValidId(eventId) && (
+          !exists(/databases/$(database)/documents/events/$(eventId)) ||
+          canGetEventData(get(/databases/$(database)/documents/events/$(eventId)).data)
+        );
+        allow create, update: if isSignedIn() && isValidId(eventId) && isValidId(resultId) && (
+          (
+            request.auth.uid == resultId &&
+            incoming().userId == request.auth.uid &&
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            canGetEventData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          ) || (
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          )
+        );
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(resultId) && (
+          request.auth.uid == resultId ||
+          existing().userId == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/events/$(eventId)) &&
+            isEventManagerData(get(/databases/$(database)/documents/events/$(eventId)).data)
+          )
+        );
+      }
+    }
+
+    match /duoChats/{chatId} {
+      allow get: if isSignedIn() && isValidId(chatId) && (
+        request.auth.uid in chatId.split('_') ||
+        (resource != null && request.auth.uid in resource.data.participants)
+      );
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participants;
+      allow create: if isSignedIn() && isValidId(chatId) && (
+        request.auth.uid in chatId.split('_') ||
+        (request.resource.data.participants is list && request.auth.uid in request.resource.data.participants)
+      );
+      allow update, delete: if isSignedIn() && isValidId(chatId) && (
+        request.auth.uid in chatId.split('_') ||
+        (resource != null && request.auth.uid in resource.data.participants)
+      );
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && (
+          request.auth.uid in chatId.split('_') ||
+          (resource != null && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid))
+        );
+        allow list: if isSignedIn() && isValidId(chatId) && (
+          request.auth.uid in chatId.split('_') ||
+          resource.data.senderId == request.auth.uid ||
+          resource.data.receiverId == request.auth.uid
+        );
+        allow create: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && (
+          request.auth.uid in chatId.split('_') &&
+          request.resource.data.senderId == request.auth.uid
+        );
+        allow update, delete: if isSignedIn() && isValidId(chatId) && isValidId(messageId) && (
+          request.auth.uid in chatId.split('_') ||
+          (resource != null && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid))
+        );
+      }
+    }
+
+    function isCanonicalDuoSessionIdForUser(sessionId) {
+      let parts = sessionId.split('_');
+      return isValidId(sessionId) &&
+             parts.size() == 3 &&
+             'duo' in parts &&
+             request.auth.uid in parts;
+    }
+
+    function isValidDuoParticipants(participants) {
+      return participants is list &&
+             participants.size() == 2 &&
+             participants[0] is string &&
+             participants[1] is string &&
+             participants[0].size() > 0 &&
+             participants[0].size() <= 128 &&
+             participants[1].size() > 0 &&
+             participants[1].size() <= 128 &&
+             participants[0] != participants[1];
+    }
+
+    function isValidDuoSessionHeader(data) {
+      return isValidDuoParticipants(data.participants) &&
+             request.auth.uid in data.participants &&
+             (!data.keys().hasAny(['state']) || data.state in ['waiting_for_partner', 'ready', 'countdown', 'active', 'reconnecting', 'paused', 'finished', 'cancelled']) &&
+             (!data.keys().hasAny(['status']) || data.status in ['ready', 'countdown', 'tracking', 'active', 'paused', 'finished', 'cancelled', 'ignored', 'waiting_for_partner', 'waiting', 'starting']) &&
+             (!data.keys().hasAny(['activityType']) || (data.activityType is string && data.activityType.size() <= 64)) &&
+             (!data.keys().hasAny(['trackingMode']) || data.trackingMode in ['gps', 'timer']) &&
+             (!data.keys().hasAny(['countdownStartAt']) || data.countdownStartAt == null || data.countdownStartAt is number) &&
+             (!data.keys().hasAny(['countdownDurationMs']) || data.countdownDurationMs == null || (data.countdownDurationMs is number && data.countdownDurationMs >= 1000 && data.countdownDurationMs <= 15000)) &&
+             (!data.keys().hasAny(['lastUpdated']) || data.lastUpdated is number);
+    }
+
+    function isValidDuoLatLng(coord) {
+      return coord is map &&
+             coord.lat is number &&
+             coord.lng is number &&
+             coord.lat >= -90 && coord.lat <= 90 &&
+             coord.lng >= -180 && coord.lng <= 180;
+    }
+
+    function isValidDuoParticipantTelemetry(data, participantId) {
+      return data.uid == participantId &&
+             data.uid == request.auth.uid &&
+             (!data.keys().hasAny(['seq']) || (data.seq is number && data.seq >= 0)) &&
+             (!data.keys().hasAny(['name']) || (data.name is string && data.name.size() <= 120)) &&
+             (!data.keys().hasAny(['photoUrl']) || (data.photoUrl is string && data.photoUrl.size() <= 200000)) &&
+             (!data.keys().hasAny(['status']) || data.status in ['waiting_for_partner', 'ready', 'countdown', 'active', 'reconnecting', 'paused', 'finished', 'cancelled', 'tracking']) &&
+             (!data.keys().hasAny(['isAppOpen']) || data.isAppOpen is bool) &&
+             (!data.keys().hasAny(['readyToStart']) || data.readyToStart is bool) &&
+             (!data.keys().hasAny(['distance']) || (data.distance is number && data.distance >= 0 && data.distance <= 1000)) &&
+             (!data.keys().hasAny(['pace']) || (data.pace is number && data.pace >= 0 && data.pace <= 120)) &&
+             (!data.keys().hasAny(['speedKmh']) || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 200)) &&
+             (!data.keys().hasAny(['movingTime']) || (data.movingTime is number && data.movingTime >= 0)) &&
+             (!data.keys().hasAny(['steps']) || (data.steps is number && data.steps >= 0)) &&
+             (!data.keys().hasAny(['cadence']) || (data.cadence is number && data.cadence >= 0 && data.cadence <= 400)) &&
+             (!data.keys().hasAny(['heading']) || data.heading == null || (data.heading is number && data.heading >= -360 && data.heading <= 360)) &&
+             (!data.keys().hasAny(['location']) || data.location == null || isValidDuoLatLng(data.location)) &&
+             (!data.keys().hasAny(['recentPoints']) || (data.recentPoints is list && data.recentPoints.size() <= 25)) &&
+             (!data.keys().hasAny(['totalPoints']) || (data.totalPoints is number && data.totalPoints >= 0)) &&
+             (!data.keys().hasAny(['clientUpdatedAt']) || data.clientUpdatedAt is number);
+    }
+
+    function isValidDuoRouteChunk(data) {
+      return data.chunkIndex is int &&
+             data.chunkIndex >= 0 &&
+             data.chunkIndex <= 5000 &&
+             data.startPointIndex is int &&
+             data.startPointIndex >= 0 &&
+             data.points is list &&
+             data.points.size() >= 1 &&
+             data.points.size() <= 50 &&
+             isValidDuoLatLng(data.points[0]) &&
+             (!data.keys().hasAny(['seq']) || (data.seq is number && data.seq >= 0));
+    }
+
+    function isDuoSessionParticipant(sessionId) {
+      let parentDoc = get(/databases/$(database)/documents/duoSessions/$(sessionId));
+      return parentDoc != null && (
+        (parentDoc.data.participants is list && request.auth.uid in parentDoc.data.participants) ||
+        (!('participants' in parentDoc.data) && isCanonicalDuoSessionIdForUser(sessionId))
+      );
+    }
+
+    function canAccessDuoSubresource(sessionId) {
+      return isDuoSessionParticipant(sessionId) ||
+             (!exists(/databases/$(database)/documents/duoSessions/$(sessionId)) && isCanonicalDuoSessionIdForUser(sessionId));
+    }
+
+    match /runs/{runId} {
+      // Backward-compatible Duo coordination mirror strictly restricted to session participants
+      allow get: if isSignedIn() && isValidId(runId) && (
+        (resource != null && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        (resource == null && isCanonicalDuoSessionIdForUser(runId)) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        (resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(runId) && isValidDuoSessionHeader(request.resource.data);
+      allow update: if isSignedIn() && isValidId(runId) && isValidDuoSessionHeader(request.resource.data) && (
+        (resource.data.participants is list && request.auth.uid in resource.data.participants && request.resource.data.participants == resource.data.participants) ||
+        (!('participants' in resource.data) && isCanonicalDuoSessionIdForUser(runId)) ||
+        isAdmin()
+      );
+      allow delete: if isSignedIn() && isValidId(runId) && (
+        (resource != null && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        isCanonicalDuoSessionIdForUser(runId) ||
+        isAdmin()
+      );
+    }
+
+    match /duoSessions/{sessionId} {
+      // Primary Duo session header strictly restricted to participating athletes
+      allow get: if isSignedIn() && isValidId(sessionId) && (
+        (resource != null && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        (resource == null && isCanonicalDuoSessionIdForUser(sessionId)) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        (resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(sessionId) && isValidDuoSessionHeader(request.resource.data);
+      allow update: if isSignedIn() && isValidId(sessionId) && isValidDuoSessionHeader(request.resource.data) && (
+        (resource.data.participants is list && request.auth.uid in resource.data.participants && request.resource.data.participants == resource.data.participants) ||
+        (!('participants' in resource.data) && isCanonicalDuoSessionIdForUser(sessionId)) ||
+        isAdmin()
+      );
+      allow delete: if isSignedIn() && isValidId(sessionId) && (
+        (resource != null && resource.data.participants is list && request.auth.uid in resource.data.participants) ||
+        isCanonicalDuoSessionIdForUser(sessionId) ||
+        isAdmin()
+      );
+
+      match /participants/{participantId} {
+        // Isolated per-participant live telemetry:
+        // - Readable only by session participants (or admin)
+        // - Writable strictly by the owning participant (participantId == request.auth.uid)
+        allow get: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && (
+          canAccessDuoSubresource(sessionId) || isAdmin()
+        );
+        allow list: if isSignedIn() && isValidId(sessionId) && (
+          canAccessDuoSubresource(sessionId) || isAdmin()
+        );
+        allow create, update: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) &&
+          request.auth.uid == participantId &&
+          isValidDuoParticipantTelemetry(request.resource.data, participantId) &&
+          canAccessDuoSubresource(sessionId);
+        allow delete: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && (
+          (request.auth.uid == participantId && canAccessDuoSubresource(sessionId)) ||
+          isAdmin()
+        );
+
+        match /routeChunks/{chunkId} {
+          // Incremental route point chunks for a single participant:
+          // - Readable only by session participants (or admin)
+          // - Writable strictly by the owning participant (participantId == request.auth.uid)
+          allow get: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && isValidId(chunkId) && (
+            canAccessDuoSubresource(sessionId) || isAdmin()
+          );
+          allow list: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && (
+            canAccessDuoSubresource(sessionId) || isAdmin()
+          );
+          allow create, update: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && isValidId(chunkId) &&
+            request.auth.uid == participantId &&
+            isValidDuoRouteChunk(request.resource.data) &&
+            canAccessDuoSubresource(sessionId);
+          allow delete: if isSignedIn() && isValidId(sessionId) && isValidId(participantId) && isValidId(chunkId) && (
+            (request.auth.uid == participantId && canAccessDuoSubresource(sessionId)) ||
+            isAdmin()
+          );
+        }
+      }
+    }
+
+    function isValidPost(data) {
+      return data.authorId is string &&
+             data.authorId.size() > 0 &&
+             data.authorId.size() <= 128 &&
+             data.authorName is string &&
+             data.authorName.size() <= 100 &&
+             (!data.keys().hasAny(['authorPhotoUrl']) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 200000)) &&
+             (!data.keys().hasAny(['authorCountry']) || (data.authorCountry is string && data.authorCountry.size() <= 10)) &&
+             data.visibility in ['public', 'private'] &&
+             data.caption is string &&
+             data.caption.size() <= 1000 &&
+             (!data.keys().hasAny(['location']) || (data.location is string && data.location.size() <= 120)) &&
+             data.slides is list &&
+             data.slides.size() >= 1 &&
+             data.slides.size() <= 5 &&
+             data.slides[0] is map &&
+             data.allowedViewerIds is list &&
+             data.allowedViewerIds.size() >= 1 &&
+             data.allowedViewerIds.size() <= 250 &&
+             data.allowedViewerIds[0] is string &&
+             data.likeCount is number &&
+             data.likeCount >= 0 &&
+             data.commentCount is number &&
+             data.commentCount >= 0 &&
+             data.createdAt is number &&
+             (!data.keys().hasAny(['updatedAt']) || data.updatedAt is number) &&
+             (!data.keys().hasAny(['hasMapSlide']) || data.hasMapSlide is bool) &&
+             (!data.keys().hasAny(['runSummary']) || data.runSummary is map || data.runSummary == null);
+    }
+
+    function canReadPostData(data) {
+      return data.visibility == 'public' ||
+             data.authorId == request.auth.uid ||
+             (data.allowedViewerIds is list && request.auth.uid in data.allowedViewerIds);
+    }
+
+    function canReadParentPost(postId) {
+      let postDoc = get(/databases/$(database)/documents/posts/$(postId));
+      return postDoc != null && canReadPostData(postDoc.data);
+    }
+
+    function isValidPostLike(data) {
+      return data.keys().hasAll(['userId', 'userName', 'createdAt']) &&
+             data.keys().hasOnly(['userId', 'userName', 'userPhotoUrl', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.userName is string &&
+             data.userName.size() <= 100 &&
+             (!data.keys().hasAny(['userPhotoUrl']) || (data.userPhotoUrl is string && data.userPhotoUrl.size() <= 200000)) &&
+             data.createdAt is number;
+    }
+
+    function isValidPostComment(data) {
+      return data.keys().hasAll(['postId', 'postAuthorId', 'authorId', 'authorName', 'text', 'isPrivate', 'createdAt']) &&
+             data.keys().hasOnly(['postId', 'postAuthorId', 'authorId', 'authorName', 'authorPhotoUrl', 'text', 'isPrivate', 'createdAt']) &&
+             data.postId is string &&
+             data.postId.size() <= 128 &&
+             data.postAuthorId is string &&
+             data.postAuthorId.size() <= 128 &&
+             data.authorId == request.auth.uid &&
+             data.authorName is string &&
+             data.authorName.size() <= 100 &&
+             (!data.keys().hasAny(['authorPhotoUrl']) || (data.authorPhotoUrl is string && data.authorPhotoUrl.size() <= 200000)) &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 500 &&
+             data.isPrivate is bool &&
+             data.createdAt is number;
+    }
+
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && canReadPostData(existing());
+      allow list: if isSignedIn() && canReadPostData(existing());
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().keys().hasAll(['authorId', 'authorName', 'visibility', 'caption', 'slides', 'allowedViewerIds', 'likeCount', 'commentCount', 'createdAt']) &&
+                       incoming().keys().hasOnly(['authorId', 'authorName', 'authorPhotoUrl', 'authorCountry', 'visibility', 'caption', 'location', 'slides', 'allowedViewerIds', 'likeCount', 'commentCount', 'createdAt', 'updatedAt', 'hasMapSlide', 'runSummary']) &&
+                       incoming().authorId == request.auth.uid &&
+                       request.auth.uid in incoming().allowedViewerIds &&
+                       incoming().likeCount == 0 &&
+                       incoming().commentCount == 0 &&
+                       isValidPost(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt && (
+        (
+          existing().authorId == request.auth.uid &&
+          request.auth.uid in incoming().allowedViewerIds &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'location', 'visibility', 'allowedViewerIds', 'updatedAt'])
+        ) || (
+          canReadPostData(existing()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['likeCount']) && (
+            (
+              incoming().likeCount == existing().likeCount + 1 &&
+              !exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)) &&
+              existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+            ) || (
+              incoming().likeCount == existing().likeCount - 1 &&
+              exists(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid)) &&
+              !existsAfter(/databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid))
+            )
+          )
+        ) || (
+          canReadPostData(existing()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['commentCount']) && (
+            incoming().commentCount == existing().commentCount + 1 ||
+            (existing().commentCount > 0 && incoming().commentCount == existing().commentCount - 1)
+          )
+        )
+      );
+      // Strictly author-only deletion (never crewmates, public viewers, or other accounts)
+      allow delete: if isSignedIn() &&
+                       isValidId(postId) &&
+                       existing().authorId == request.auth.uid;
+
+      match /likes/{likeUserId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(likeUserId) && canReadParentPost(postId);
+        allow list: if isSignedIn() && isValidId(postId) && canReadParentPost(postId);
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(likeUserId) &&
+                         request.auth.uid == likeUserId &&
+                         isValidPostLike(incoming()) &&
+                         canReadParentPost(postId);
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(likeUserId) && (
+          request.auth.uid == likeUserId ||
+          get(/databases/$(database)/documents/posts/$(postId)).data.authorId == request.auth.uid
+        );
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(postId) && isValidId(commentId) && canReadParentPost(postId) && (
+          existing().isPrivate == false ||
+          existing().authorId == request.auth.uid ||
+          existing().postAuthorId == request.auth.uid
+        );
+        allow list: if isSignedIn() && isValidId(postId) && canReadParentPost(postId) && (
+          existing().isPrivate == false ||
+          existing().authorId == request.auth.uid ||
+          existing().postAuthorId == request.auth.uid
+        );
+        allow create: if isSignedIn() &&
+                         isValidId(postId) &&
+                         isValidId(commentId) &&
+                         isValidPostComment(incoming()) &&
+                         incoming().postId == postId &&
+                         incoming().postAuthorId == get(/databases/$(database)/documents/posts/$(postId)).data.authorId &&
+                         canReadParentPost(postId);
+        // Strictly comment author or post author can delete a comment (Instagram moderation model)
+        allow delete: if isSignedIn() && isValidId(postId) && isValidId(commentId) && (
+          existing().authorId == request.auth.uid ||
+          existing().postAuthorId == request.auth.uid
+        );
+      }
+    }
+  }
+}

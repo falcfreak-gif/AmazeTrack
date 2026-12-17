@@ -1,0 +1,963 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile, settings, and leaderboard performance records.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 254, "description": "Verified Google/Gmail email address of the authenticated athlete" },
+        "authProvider": { "type": "string", "maxLength": 50, "description": "Authentication provider (google.com)" },
+        "emailVerified": { "type": "boolean", "description": "Whether the athlete's Google email is verified" },
+        "isGuest": { "type": "boolean", "description": "Always false for real Google-authenticated users" },
+        "isAnonymous": { "type": "boolean", "description": "Always false for real Google-authenticated users" },
+        "isSample": { "type": "boolean", "description": "Always false for real Google-authenticated users" },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "country": { "type": "string", "maxLength": 10, "description": "Athlete country code (e.g. US, GB, KE, JP, DE, etc.)" },
+        "units": { "type": "string", "enum": ["metric", "imperial"] },
+        "crewmates": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "User IDs of confirmed crewmates"
+        },
+        "crewmateIds": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Reciprocal list of crewmate IDs"
+        },
+        "createdAt": { "type": "number" },
+        "totalTasksCompleted": { "type": "number", "description": "Cumulative count of daily tasks completed" },
+        "totalXp": { "type": "number", "description": "Total XP earned across daily training tasks" },
+        "totalDistance": { "type": "number", "description": "Total recorded run distance in km" },
+        "runsCount": { "type": "number", "description": "Total number of runs logged" },
+        "taskStreak": { "type": "number", "description": "Current active daily tasks completion streak" },
+        "lastTaskDate": { "type": "string", "maxLength": 20, "description": "Date key of last task activity (YYYY-M-D)" },
+        "todayCompletedCount": { "type": "number", "description": "Count of tasks completed today" },
+        "todayTotalTasks": { "type": "number", "description": "Total count of tasks assigned today" },
+        "todayCompletedAll": { "type": "boolean", "description": "True if user correctly completed 100% of today's tasks" },
+        "todayKey": { "type": "string", "maxLength": 20, "description": "Current date key for today's tasks tracking" },
+        "isOnline": { "type": "boolean", "description": "Whether user is currently active and inside the app" },
+        "lastSeen": { "type": "number", "description": "Timestamp of user's most recent heartbeat in the app" },
+        "inApp": { "type": "boolean", "description": "True if app tab or window is in foreground" },
+        "age": { "type": "number", "description": "Athlete age" },
+        "gender": { "type": "string", "maxLength": 50 },
+        "height": { "type": "number", "description": "Athlete height in cm" },
+        "weight": { "type": "number", "description": "Athlete weight in kg" },
+        "runningLevel": { "type": "string", "maxLength": 50 },
+        "fitnessExperience": { "type": "string", "enum": ["beginner", "intermediate", "advanced"], "description": "Athlete self-selected training experience" },
+        "workoutCategories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Selected workout focus categories (weight_loss, weight_gain, bodybuilding, stamina_building, strength_conditioning, general_fitness)"
+        },
+        "primaryGoal": { "type": "string", "maxLength": 40, "description": "Primary workout focus category" },
+        "weeklyGoalKm": { "type": "number" },
+        "weeklyWorkoutsTarget": { "type": "number", "description": "Weekly target workout days (1-14)" },
+        "onboardingCompleted": { "type": "boolean" },
+        "totalTrainingSessions": { "type": "number", "description": "Cumulative count of logged non-running training sessions" },
+        "totalTrainingSets": { "type": "number", "description": "Cumulative count of logged training sets" },
+        "totalTrainingReps": { "type": "number", "description": "Cumulative count of logged training reps" },
+        "isPrivateAccount": { "type": "boolean", "description": "If true, incoming follows require approval; defaults to false (Public ID)" },
+        "bio": { "type": "string", "maxLength": 160, "description": "Short athlete bio line shown on Instagram-style Profile" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "email", "createdAt"]
+    },
+    "Community": {
+      "title": "Club",
+      "description": "Athletic club with sport mapping, searchable tags, privacy (public, private, invite_only), location/timezone, members, sanitized activities, weekly stats, and club events.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "coverPhotoUrl": { "type": "string", "maxLength": 250000 },
+        "sport": { "type": "string", "maxLength": 40, "pattern": "^[a-z0-9_]+$" },
+        "acceptedActivityTypes": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 3 },
+        "privacy": { "type": "string", "enum": ["public", "private", "invite_only"] },
+        "isPublic": { "type": "boolean" },
+        "discoverable": { "type": "boolean" },
+        "memberCount": { "type": "number" },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 50 },
+        "location": { "type": "string", "maxLength": 120 },
+        "isGlobal": { "type": "boolean" },
+        "locationLat": { "type": "number" },
+        "locationLng": { "type": "number" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "pace": { "type": "string", "maxLength": 50 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["name", "sport", "privacy", "isPublic", "discoverable", "memberCount", "ownerId", "createdAt"]
+    },
+    "ClubActivity": {
+      "title": "ClubActivity",
+      "description": "Sanitized, GPS-free club activity projection generated automatically from eligible member runs and training sessions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "clubId": { "type": "string", "maxLength": 128 },
+        "sourceKind": { "type": "string", "enum": ["run", "training"] },
+        "sourceId": { "type": "string", "maxLength": 128 },
+        "activityType": { "type": "string", "enum": ["run", "bodyweight", "strength", "weight_loss", "core"] },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 500 },
+        "title": { "type": "string", "maxLength": 120 },
+        "distanceKm": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "elevationGainM": { "type": "number" },
+        "pace": { "type": "number" },
+        "steps": { "type": "number" },
+        "calories": { "type": "number" },
+        "totalSets": { "type": "number" },
+        "totalReps": { "type": "number" },
+        "totalHoldSec": { "type": "number" },
+        "exerciseName": { "type": "string", "maxLength": 100 },
+        "muscleGroup": { "type": "string", "maxLength": 100 },
+        "metricType": { "type": "string", "enum": ["reps", "hold"] },
+        "isDuo": { "type": "boolean" },
+        "date": { "type": "number" },
+        "dayKey": { "type": "string", "maxLength": 20 },
+        "syncedAt": { "type": "number" }
+      },
+      "required": ["id", "clubId", "sourceKind", "sourceId", "activityType", "userId", "userName", "title", "distanceKm", "durationSec", "elevationGainM", "date", "dayKey", "syncedAt"]
+    },
+    "ClubMembershipIndex": {
+      "title": "ClubMembershipIndex",
+      "description": "Lightweight per-user index of joined clubs for invite-only lookup and automatic challenge syncing.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 100 },
+        "privacy": { "type": "string", "enum": ["public", "private", "invite_only"] },
+        "role": { "type": "string", "enum": ["owner", "admin", "member"] },
+        "joinedAt": { "type": "number" }
+      },
+      "required": ["clubId", "role", "joinedAt"]
+    },
+    "ClubJoinRequest": {
+      "title": "ClubJoinRequest",
+      "description": "Pending membership request for a private club, reviewable by owners and admins.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 100 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "message": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "number" },
+        "reviewedAt": { "type": "number" }
+      },
+      "required": ["clubId", "userId", "status", "createdAt"]
+    },
+    "ClubInvite": {
+      "title": "ClubInvite",
+      "description": "Direct invitation sent by a club owner or admin.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "clubName": { "type": "string", "maxLength": 100 },
+        "clubPrivacy": { "type": "string", "enum": ["public", "private", "invite_only"] },
+        "invitedUserId": { "type": "string", "maxLength": 128 },
+        "invitedUserName": { "type": "string", "maxLength": 100 },
+        "invitedByUserId": { "type": "string", "maxLength": 128 },
+        "invitedByName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined", "revoked"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["clubId", "invitedUserId", "invitedByUserId", "status", "createdAt"]
+    },
+    "ClubChallenge": {
+      "title": "ClubChallenge",
+      "description": "Club-scoped target or total challenge scored from recorded runs and training logs.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 600 },
+        "eligibleActivityTypes": { "type": "array", "items": { "type": "string" } },
+        "mode": { "type": "string", "enum": ["target", "total"] },
+        "metric": { "type": "string", "enum": ["distance_km", "duration_min", "elevation_m", "activity_count"] },
+        "targetValue": { "type": "number" },
+        "participationMode": { "type": "string", "enum": ["auto_all_members", "opt_in"] },
+        "startAt": { "type": "number" },
+        "endAt": { "type": "number" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "lateSyncGraceHours": { "type": "number" },
+        "status": { "type": "string", "enum": ["upcoming", "active", "completed", "cancelled"] },
+        "ruleVersion": { "type": "number" },
+        "lastChangeNote": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["clubId", "title", "mode", "metric", "participationMode", "startAt", "endAt", "timezone", "status"]
+    },
+    "ChallengeEntry": {
+      "title": "ChallengeEntry",
+      "description": "Per-member deduplicated challenge score ledger.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "optedIn": { "type": "boolean" },
+        "score": { "type": "number" },
+        "activityCount": { "type": "number" },
+        "targetCompleted": { "type": "boolean" },
+        "achievedAt": { "type": "number" },
+        "lateSyncCount": { "type": "number" },
+        "lastSyncedAt": { "type": "number" }
+      },
+      "required": ["userId", "score", "lastSyncedAt"]
+    },
+    "ClubEvent": {
+      "title": "ClubEvent",
+      "description": "Club-scoped in-person or virtual event with optional capacity and FIFO waitlist.",
+      "type": "object",
+      "properties": {
+        "clubId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "hostUserId": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 100 },
+        "startAt": { "type": "number" },
+        "endAt": { "type": "number" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "locationType": { "type": "string", "enum": ["in_person", "virtual"] },
+        "location": { "type": "string", "maxLength": 200 },
+        "virtualMeetingUrl": { "type": "string", "maxLength": 300 },
+        "capacity": { "type": "number" },
+        "waitlistWindowHours": { "type": "number" },
+        "goingCount": { "type": "number" },
+        "interestedCount": { "type": "number" },
+        "waitlistCount": { "type": "number" },
+        "offeredCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["upcoming", "in_progress", "completed", "cancelled"] },
+        "changeNotice": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["clubId", "title", "hostUserId", "startAt", "endAt", "timezone", "locationType", "status"]
+    },
+    "ClubEventRsvp": {
+      "title": "ClubEventRsvp",
+      "description": "Deduplicated per-member RSVP and waitlist status (never counted as a workout).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["going", "interested", "not_going", "waitlisted", "waitlist_offered"] },
+        "waitlistedAt": { "type": "number" },
+        "offeredAt": { "type": "number" },
+        "offerExpiresAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "status", "updatedAt"]
+    },
+    "CommunityMember": {
+      "title": "CommunityMember",
+      "description": "Membership mapping.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["member", "admin", "owner"] },
+        "joinedAt": { "type": "number" }
+      },
+      "required": ["userId", "role", "joinedAt"]
+    },
+    "Run": {
+      "title": "Run",
+      "description": "Logged run or live tracking session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["solo", "duo", "group"] },
+        "distance": { "type": "number" },
+        "duration": { "type": "number" },
+        "pace": { "type": "number" },
+        "calories": { "type": "number" },
+        "date": { "type": "number" },
+        "isLive": { "type": "boolean" },
+        "routePolyline": { "type": "string", "maxLength": 10000 },
+        "targetDistance": { "type": "number" },
+        "duoPartnerId": { "type": "string", "maxLength": 128 },
+        "communityId": { "type": "string", "maxLength": 128 },
+        "pinnedDestination": {
+          "type": "object",
+          "description": "Shared destination pinned by either runner in a live duo run"
+        },
+        "pinnedClearedAt": { "type": "number" }
+      },
+      "required": ["userId", "type", "date", "isLive"]
+    },
+    "TrainingSession": {
+      "title": "TrainingSession",
+      "description": "Logged non-running training workout (AI camera CV or timer tracked) with per-set breakdown.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "exerciseId": { "type": "string", "maxLength": 80 },
+        "exerciseName": { "type": "string", "maxLength": 100 },
+        "category": { "type": "string", "enum": ["bodyweight", "strength", "weight_loss", "core"] },
+        "muscleGroup": { "type": "string", "maxLength": 100 },
+        "trackingMode": { "type": "string", "enum": ["ai_camera", "timer", "mixed"] },
+        "metricType": { "type": "string", "enum": ["reps", "hold"] },
+        "sets": {
+          "type": "array",
+          "description": "Ordered list of 1 to 50 logged sets with reps/holdSec, durationSec, and optional weightKg"
+        },
+        "totalSets": { "type": "number" },
+        "totalReps": { "type": "number" },
+        "totalHoldSec": { "type": "number" },
+        "totalVolumeKg": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "estimatedCalories": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "date": { "type": "number" },
+        "dayKey": { "type": "string", "maxLength": 20 }
+      },
+      "required": ["userId", "exerciseId", "exerciseName", "category", "trackingMode", "metricType", "sets", "totalSets", "totalReps", "totalHoldSec", "durationSec", "date", "dayKey"]
+    },
+    "Connection": {
+      "title": "Connection",
+      "description": "A confirmed connection between two users.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "connectedAt": { "type": "number" }
+      },
+      "required": ["userId", "connectedAt"]
+    },
+    "ConnectionRequest": {
+      "title": "ConnectionRequest",
+      "description": "Pending request to connect, duo run invite, request to come online, or community join request.",
+      "type": "object",
+      "properties": {
+        "fromUserId": { "type": "string", "maxLength": 128 },
+        "toUserId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "number" },
+        "type": { "type": "string", "enum": ["connection", "duo_run_invite", "come_online_request", "community_join_request"] },
+        "message": { "type": "string", "maxLength": 500 },
+        "fromUserName": { "type": "string", "maxLength": 100 },
+        "fromUserPhotoUrl": { "type": "string", "maxLength": 500 },
+        "toUserName": { "type": "string", "maxLength": 100 },
+        "communityId": { "type": "string", "maxLength": 128 },
+        "communityName": { "type": "string", "maxLength": 100 },
+        "communityCoverUrl": { "type": "string", "maxLength": 500 },
+        "notified": { "type": "boolean" },
+        "requesterSeen": { "type": "boolean" },
+        "notifiedAt": { "type": "number" },
+        "acceptedAt": { "type": "number" },
+        "declinedAt": { "type": "number" }
+      },
+      "required": ["fromUserId", "toUserId", "status", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Chat message in duo or community.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128 },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "senderPhotoUrl": { "type": "string", "maxLength": 500 },
+        "receiverId": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "maxLength": 1000 },
+        "type": { "type": "string", "enum": ["text", "schedule_proposal", "schedule_confirmed", "schedule_declined"] },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["senderId", "text", "createdAt"]
+    },
+    "DuoChat": {
+      "title": "DuoChat",
+      "description": "One-to-one chat room and running schedule coordinator between two connected crew mates.",
+      "type": "object",
+      "properties": {
+        "participants": { "type": "array", "items": { "type": "string" } },
+        "user1Id": { "type": "string", "maxLength": 128 },
+        "user2Id": { "type": "string", "maxLength": 128 },
+        "user1Name": { "type": "string", "maxLength": 100 },
+        "user2Name": { "type": "string", "maxLength": 100 },
+        "user1PhotoUrl": { "type": "string", "maxLength": 200000 },
+        "user2PhotoUrl": { "type": "string", "maxLength": 200000 },
+        "lastMessage": { "type": "string", "maxLength": 500 },
+        "lastMessageTime": { "type": "number" },
+        "lastSenderId": { "type": "string", "maxLength": 128 },
+        "lastSenderName": { "type": "string", "maxLength": 100 },
+        "activeSchedule": {
+          "type": "object",
+          "description": "Current fixed/proposed run schedule including scheduledAt epoch ms for timed alerts"
+        },
+        "unreadBy": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["participants", "updatedAt"]
+    },
+    "FoodScan": {
+      "title": "FoodScan",
+      "description": "Saved food scan, barcode lookup, or nutrition label OCR result with Gemini insights.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "foodName": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "maxLength": 80 },
+        "cuisine": { "type": "string", "maxLength": 60 },
+        "scanMethod": { "type": "string", "enum": ["camera", "barcode", "label", "manual", "recipe"] },
+        "sourceType": { "type": "string", "enum": ["open_food_facts", "label_ocr", "nutrition_db_ai", "recipe_db", "manual", "on_device_tfjs", "offline_tesseract_ocr", "offline_cache"] },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low", "measured"] },
+        "portionSizeLabel": { "type": "string", "maxLength": 120 },
+        "estimatedWeightGrams": { "type": "number" },
+        "portionConfirmationNeeded": { "type": "boolean" },
+        "ingredients": { "type": "array" },
+        "per100g": { "type": "object" },
+        "perServing": { "type": "object" },
+        "imageDataUrl": { "type": "string", "maxLength": 300000 },
+        "barcode": { "type": "string", "maxLength": 40 },
+        "brand": { "type": "string", "maxLength": 100 },
+        "ingredientsText": { "type": "string", "maxLength": 1500 },
+        "allergens": { "type": "array", "items": { "type": "string" } },
+        "nutriScore": { "type": "string", "maxLength": 10 },
+        "novaGroup": { "type": "number" },
+        "aiInsights": { "type": "object" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "foodName", "scanMethod", "sourceType", "sourceLabel", "confidence", "portionSizeLabel", "createdAt"]
+    },
+    "FoodLogEntry": {
+      "title": "FoodLogEntry",
+      "description": "Logged daily meal entry derived from scanned food, barcode, nutrition label, or healthy recipe.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "dayKey": { "type": "string", "maxLength": 20 },
+        "mealSlot": { "type": "string", "enum": ["breakfast", "lunch", "dinner", "snack"] },
+        "foodName": { "type": "string", "maxLength": 140 },
+        "sourceType": { "type": "string", "enum": ["open_food_facts", "label_ocr", "nutrition_db_ai", "recipe_db", "manual", "on_device_tfjs", "offline_tesseract_ocr", "offline_cache"] },
+        "sourceLabel": { "type": "string", "maxLength": 120 },
+        "servings": { "type": "number" },
+        "weightGrams": { "type": "number" },
+        "calories": { "type": "number" },
+        "proteinG": { "type": "number" },
+        "carbsG": { "type": "number" },
+        "fatG": { "type": "number" },
+        "fibreG": { "type": "number" },
+        "sugarG": { "type": "number" },
+        "sodiumMg": { "type": "number" },
+        "recipeId": { "type": "string", "maxLength": 128 },
+        "scanId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "dayKey", "mealSlot", "foodName", "sourceType", "sourceLabel", "calories", "proteinG", "carbsG", "fatG", "fibreG", "createdAt"]
+    },
+    "FavoriteRecipe": {
+      "title": "FavoriteRecipe",
+      "description": "User's bookmarked healthy recipe reference.",
+      "type": "object",
+      "properties": {
+        "recipeId": { "type": "string", "maxLength": 128 },
+        "recipeName": { "type": "string", "maxLength": 120 },
+        "savedAt": { "type": "number" }
+      },
+      "required": ["recipeId", "recipeName", "savedAt"]
+    },
+    "DuoSession": {
+      "title": "DuoSession",
+      "description": "Live duo session header shared between two participants with atomic ready handshake and synchronized countdown.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["duo"] },
+        "participants": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Canonical sorted 2-element array of participating UIDs"
+        },
+        "state": {
+          "type": "string",
+          "enum": ["waiting_for_partner", "ready", "countdown", "active", "reconnecting", "paused", "finished", "cancelled"]
+        },
+        "status": { "type": "string", "maxLength": 40 },
+        "activityType": { "type": "string", "maxLength": 64 },
+        "trackingMode": { "type": "string", "enum": ["gps", "timer"] },
+        "runInstanceId": { "type": "string", "maxLength": 128 },
+        "bothConfirmed": { "type": "boolean" },
+        "bothStarted": { "type": "boolean" },
+        "countdownStartAt": { "type": "number" },
+        "countdownDurationMs": { "type": "number" },
+        "pinnedDestination": {
+          "type": "object",
+          "description": "Shared destination pinned by either runner in a live duo GPS session"
+        },
+        "pinnedClearedAt": { "type": "number" },
+        "lastUpdated": { "type": "number" }
+      },
+      "required": ["participants", "lastUpdated"]
+    },
+    "DuoSessionParticipant": {
+      "title": "DuoSessionParticipant",
+      "description": "Isolated per-participant live telemetry document writable strictly by that participant UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "seq": { "type": "number" },
+        "name": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "status": {
+          "type": "string",
+          "enum": ["waiting_for_partner", "ready", "countdown", "active", "reconnecting", "paused", "finished", "cancelled", "tracking"]
+        },
+        "isAppOpen": { "type": "boolean" },
+        "readyToStart": { "type": "boolean" },
+        "distance": { "type": "number" },
+        "pace": { "type": "number" },
+        "speedKmh": { "type": "number" },
+        "movingTime": { "type": "number" },
+        "steps": { "type": "number" },
+        "cadence": { "type": "number" },
+        "heading": { "type": "number" },
+        "location": { "type": "object" },
+        "recentPoints": { "type": "array", "items": { "type": "object" } },
+        "totalPoints": { "type": "number" },
+        "clientUpdatedAt": { "type": "number" }
+      },
+      "required": ["uid"]
+    },
+    "DuoRouteChunk": {
+      "title": "DuoRouteChunk",
+      "description": "Incremental bounded route chunk (<= 50 points) for a single Duo participant.",
+      "type": "object",
+      "properties": {
+        "chunkIndex": { "type": "number" },
+        "startPointIndex": { "type": "number" },
+        "startSeq": { "type": "number" },
+        "endSeq": { "type": "number" },
+        "points": { "type": "array", "items": { "type": "object" } },
+        "seq": { "type": "number" }
+      },
+      "required": ["chunkIndex", "startPointIndex", "points"]
+    },
+    "Event": {
+      "title": "Event",
+      "description": "Athletic event (distance, strength/non-track, or team/court sports) with separated host, format, mode, visibility, environment, exact timezone schedule, capacity, FIFO waitlist, optional waiver, and lifecycle.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "coverPhotoUrl": { "type": "string", "maxLength": 250000 },
+        "posterUrl": { "type": "string", "maxLength": 250000 },
+        "eventCategory": { "type": "string", "enum": ["distance", "non_track", "sports"] },
+        "sportId": { "type": "string", "maxLength": 64 },
+        "sportName": { "type": "string", "maxLength": 60 },
+        "formatDetails": { "type": "string", "maxLength": 120 },
+        "environment": { "type": "string", "enum": ["outdoor", "indoor", "mixed"] },
+        "eventFormat": { "type": "string", "enum": ["social", "workout", "competition"] },
+        "eventMode": { "type": "string", "enum": ["in_person", "virtual", "hybrid"] },
+        "visibility": { "type": "string", "enum": ["public", "unlisted", "members_only"] },
+        "registrationType": { "type": "string", "enum": ["free", "paid"] },
+        "hostType": { "type": "string", "enum": ["community", "organization"] },
+        "communityId": { "type": "string", "maxLength": 128 },
+        "communityName": { "type": "string", "maxLength": 100 },
+        "organizationName": { "type": "string", "maxLength": 100 },
+        "hostUserId": { "type": "string", "maxLength": 128 },
+        "hostName": { "type": "string", "maxLength": 100 },
+        "hostPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "hostIsParticipating": { "type": "boolean" },
+        "eventType": { "type": "string", "enum": ["in_person", "virtual", "hybrid", "race_challenge"] },
+        "date": { "type": "number", "description": "Exact UTC epoch ms of event start" },
+        "startAtUtc": { "type": "number", "description": "Explicit UTC epoch ms of event start" },
+        "startDateStr": { "type": "string", "maxLength": 20 },
+        "startTime24": { "type": "string", "maxLength": 10 },
+        "time": { "type": "string", "maxLength": 30 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "location": { "type": "string", "maxLength": 200 },
+        "locationLat": { "type": "number", "description": "Pinned venue or race start latitude" },
+        "locationLng": { "type": "number", "description": "Pinned venue or race start longitude" },
+        "meetingPoint": { "type": "string", "maxLength": 200 },
+        "virtualPlatform": { "type": "string", "maxLength": 80 },
+        "hasVirtualDetails": { "type": "boolean" },
+        "distance": { "type": "number", "description": "Distance in km for distance-covering sports" },
+        "distanceLabel": { "type": "string", "maxLength": 80 },
+        "targetPace": { "type": "string", "maxLength": 80 },
+        "isPublic": { "type": "boolean" },
+        "clubPrivacy": { "type": "string", "enum": ["public", "private", "invite_only"] },
+        "clubEventKind": { "type": "string", "enum": ["social", "workout", "competition", "group_run", "training", "race"] },
+        "surface": { "type": "string", "maxLength": 60 },
+        "paceGroups": { "type": "string", "maxLength": 160 },
+        "routeSummary": { "type": "string", "maxLength": 200 },
+        "changeNotice": { "type": "string", "maxLength": 300 },
+        "lastChangedAt": { "type": "number" },
+        "requiresApproval": { "type": "boolean" },
+        "registrationDeadline": { "type": "number" },
+        "registrationClosed": { "type": "boolean" },
+        "maxParticipants": { "type": "number" },
+        "waitlistEnabled": { "type": "boolean" },
+        "waitlistWindowHours": { "type": "number" },
+        "attendeeCount": { "type": "number" },
+        "interestedCount": { "type": "number" },
+        "waitlistCount": { "type": "number" },
+        "offeredCount": { "type": "number" },
+        "pendingRequestCount": { "type": "number" },
+        "checkedInCount": { "type": "number" },
+        "waiverText": { "type": "string", "maxLength": 1500 },
+        "waiverVersion": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "upcoming", "registration_closed", "advertised", "happening_today", "in_progress", "completed", "cancelled"] },
+        "startedAt": { "type": "number", "description": "Timestamp when host started the live event" },
+        "startedByUserId": { "type": "string", "maxLength": 128 },
+        "startedByName": { "type": "string", "maxLength": 120 },
+        "endedAt": { "type": "number", "description": "Timestamp when host stopped the event" },
+        "eventDurationSec": { "type": "number", "description": "Total elapsed event duration in seconds" },
+        "concludedAt": { "type": "number" },
+        "concludedByName": { "type": "string", "maxLength": 120 },
+        "cancelledAt": { "type": "number" },
+        "cancelledByName": { "type": "string", "maxLength": 120 },
+        "cancelReason": { "type": "string", "maxLength": 300 },
+        "podiumWinners": { "type": "array", "description": "Host-selected 1st, 2nd, and 3rd place winners (unlocked only after event ends)" },
+        "podiumPublishedAt": { "type": "number" },
+        "podiumPublishedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["title", "hostType", "hostUserId", "date", "createdAt"]
+    },
+    "EventPrivateDetails": {
+      "title": "EventPrivateDetails",
+      "description": "Attendee-only virtual meeting links and instructions, readable strictly by event managers and confirmed attendees.",
+      "type": "object",
+      "properties": {
+        "virtualMeetingUrl": { "type": "string", "maxLength": 300 },
+        "virtualMeetingDetails": { "type": "string", "maxLength": 600 },
+        "updatedAt": { "type": "number" },
+        "updatedByUserId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["updatedAt", "updatedByUserId"]
+    },
+    "EventAttendee": {
+      "title": "EventAttendee",
+      "description": "Event registration, interest, waitlist queue, waiver acceptance, check-in, post-event attendance, and optional member-linked activity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "status": {
+          "type": "string",
+          "enum": ["interested", "awaiting_approval", "pending_payment", "registered", "waitlisted", "waitlist_offered", "cancelled", "checked_in", "attended", "no_show", "pending", "accepted", "rejected", "going"]
+        },
+        "rsvpAt": { "type": "number" },
+        "updatedAt": { "type": "number" },
+        "waitlistedAt": { "type": "number" },
+        "offeredAt": { "type": "number" },
+        "offerExpiresAt": { "type": "number" },
+        "checkedInAt": { "type": "number" },
+        "checkedInByUserId": { "type": "string", "maxLength": 128 },
+        "checkedInByName": { "type": "string", "maxLength": 100 },
+        "attendanceMarkedAt": { "type": "number" },
+        "attendanceMarkedByName": { "type": "string", "maxLength": 100 },
+        "waiverAcceptedVersion": { "type": "number" },
+        "waiverAcceptedAt": { "type": "number" },
+        "linkedActivityId": { "type": "string", "maxLength": 128 },
+        "linkedActivityType": { "type": "string", "enum": ["run", "training"] },
+        "linkedActivityTitle": { "type": "string", "maxLength": 100 },
+        "linkedActivitySummary": { "type": "string", "maxLength": 100 },
+        "showLinkedActivity": { "type": "boolean" }
+      },
+      "required": ["userId", "status", "rsvpAt"]
+    },
+    "EventRaceResult": {
+      "title": "EventRaceResult",
+      "description": "Competition or event result supporting distance, strength/non-track (weight/reps), and team/court match scores.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 500 },
+        "userCountry": { "type": "string", "maxLength": 10 },
+        "eventCategory": { "type": "string", "enum": ["distance", "non_track", "sports"] },
+        "distance": { "type": "number" },
+        "duration": { "type": "number" },
+        "pace": { "type": "number" },
+        "score": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "reps": { "type": "number" },
+        "matchScore": { "type": "string", "maxLength": 60 },
+        "division": { "type": "string", "maxLength": 60 },
+        "resultNote": { "type": "string", "maxLength": 120 },
+        "completedAt": { "type": "number" },
+        "hasCompletedTarget": { "type": "boolean" }
+      },
+      "required": ["userId", "completedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Social run moment post supporting swipeable map and camera photo slides with public or crewmate-only visibility.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "authorCountry": { "type": "string", "maxLength": 10 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "caption": { "type": "string", "maxLength": 1000 },
+        "location": { "type": "string", "maxLength": 120 },
+        "slides": {
+          "type": "array",
+          "description": "Ordered list of 1 to 5 swipeable map or photo slides"
+        },
+        "allowedViewerIds": {
+          "type": "array",
+          "description": "Author UID plus confirmed crewmate UIDs authorized to view private posts"
+        },
+        "likeCount": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "hasMapSlide": { "type": "boolean" },
+        "runSummary": {
+          "type": "object",
+          "description": "Optional summary stats (distance, duration, pace, mode) when post includes a run map"
+        },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["authorId", "authorName", "visibility", "caption", "slides", "allowedViewerIds", "likeCount", "commentCount", "createdAt"]
+    },
+    "PostLike": {
+      "title": "PostLike",
+      "description": "Like record on a social post keyed by the liking user's UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "userName": { "type": "string", "maxLength": 100 },
+        "userPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "userName", "createdAt"]
+    },
+    "PostComment": {
+      "title": "PostComment",
+      "description": "Public or private-to-author comment on a social post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "maxLength": 128 },
+        "postAuthorId": { "type": "string", "maxLength": 128 },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "authorPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "text": { "type": "string", "maxLength": 500 },
+        "isPrivate": { "type": "boolean" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["postId", "postAuthorId", "authorId", "authorName", "text", "isPrivate", "createdAt"]
+    },
+    "FollowEdge": {
+      "title": "FollowEdge",
+      "description": "Directional follower or following link stored inside users/{userId}/followers and users/{userId}/following.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 100 },
+        "photoUrl": { "type": "string", "maxLength": 200000 },
+        "status": { "type": "string", "enum": ["active"] },
+        "followedAt": { "type": "number" }
+      },
+      "required": ["userId", "name", "status", "followedAt"]
+    },
+    "FollowRequest": {
+      "title": "FollowRequest",
+      "description": "Instagram-style follow approval request for private accounts keyed by {fromUid}_{toUid}.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string", "maxLength": 260 },
+        "fromUserId": { "type": "string", "maxLength": 128 },
+        "fromUserName": { "type": "string", "maxLength": 100 },
+        "fromUserPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "toUserId": { "type": "string", "maxLength": 128 },
+        "toUserName": { "type": "string", "maxLength": 100 },
+        "toUserPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "declined"] },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["requestId", "fromUserId", "fromUserName", "toUserId", "status", "createdAt"]
+    },
+    "FollowNotification": {
+      "title": "FollowNotification",
+      "description": "Instagram-style activity notification when an athlete starts following a public account or accepts a private follow request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "recipientId": { "type": "string", "maxLength": 128 },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "actorPhotoUrl": { "type": "string", "maxLength": 200000 },
+        "type": { "type": "string", "enum": ["started_following", "follow_accepted"] },
+        "message": { "type": "string", "maxLength": 240 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "recipientId", "actorId", "actorName", "type", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profiles. Editable only by owner."
+    },
+    "users/{userId}/connections/{connectionId}": {
+      "schema": "Connection",
+      "description": "List of user's connections."
+    },
+    "users/{userId}/crewmates/{crewmateId}": {
+      "schema": "Connection",
+      "description": "List of user's active crewmates."
+    },
+    "users/{userId}/following/{targetId}": {
+      "schema": "FollowEdge",
+      "description": "Athletes that this user currently follows."
+    },
+    "users/{userId}/followers/{followerId}": {
+      "schema": "FollowEdge",
+      "description": "Approved followers of this user."
+    },
+    "users/{userId}/notifications/{notificationId}": {
+      "schema": "FollowNotification",
+      "description": "Real-time follower and follow-acceptance notifications owned by userId."
+    },
+    "followRequests/{requestId}": {
+      "schema": "FollowRequest",
+      "description": "Follow requests sent to private athlete accounts awaiting acceptance or decline."
+    },
+    "users/{userId}/runs/{runId}": {
+      "schema": "Run",
+      "description": "User's run history and live runs."
+    },
+    "users/{userId}/trainings/{trainingId}": {
+      "schema": "TrainingSession",
+      "description": "User's private non-running training workout logs (bodyweight, strength, weight loss, core)."
+    },
+    "users/{userId}/foodScans/{scanId}": {
+      "schema": "FoodScan",
+      "description": "User's private food scan, barcode lookup, and label OCR history."
+    },
+    "users/{userId}/foodLog/{entryId}": {
+      "schema": "FoodLogEntry",
+      "description": "User's private daily logged meals and macro totals."
+    },
+    "users/{userId}/favoriteRecipes/{recipeId}": {
+      "schema": "FavoriteRecipe",
+      "description": "User's saved healthy recipe favorites."
+    },
+    "users/{userId}/clubMemberships/{clubId}": {
+      "schema": "ClubMembershipIndex",
+      "description": "User's joined club index for invite-only lookup and challenge score sync."
+    },
+    "requests/{requestId}": {
+      "schema": "ConnectionRequest",
+      "description": "Friend, club, challenge, and event notifications between users."
+    },
+    "connections/{connectionId}": {
+      "schema": "Connection",
+      "description": "Established links connecting two athlete profiles."
+    },
+    "connectionRequests/{requestId}": {
+      "schema": "ConnectionRequest",
+      "description": "Connection requests between users."
+    },
+    "communities/{communityId}": {
+      "schema": "Community",
+      "description": "Public, private, or invite-only athletic clubs."
+    },
+    "communities/{communityId}/members/{memberId}": {
+      "schema": "CommunityMember",
+      "description": "Club members with owner, admin, or member roles."
+    },
+    "communities/{communityId}/activities/{activityId}": {
+      "schema": "ClubActivity",
+      "description": "Sanitized, GPS-free club activities used for club feed and weekly stats."
+    },
+    "communities/{communityId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Member-only club chat messages."
+    },
+    "communities/{communityId}/joinRequests/{applicantUid}": {
+      "schema": "ClubJoinRequest",
+      "description": "Pending membership requests for private clubs."
+    },
+    "communities/{communityId}/invitations/{invitedUid}": {
+      "schema": "ClubInvite",
+      "description": "Direct club invitations sent by owners or admins."
+    },
+    "communities/{communityId}/challenges/{challengeId}": {
+      "schema": "ClubChallenge",
+      "description": "Club-scoped target or total challenges."
+    },
+    "communities/{communityId}/challenges/{challengeId}/entries/{userId}": {
+      "schema": "ChallengeEntry",
+      "description": "Per-member deduplicated challenge score ledger."
+    },
+    "communities/{communityId}/clubEvents/{eventId}": {
+      "schema": "ClubEvent",
+      "description": "Club-scoped events with capacity and ordered waitlist."
+    },
+    "communities/{communityId}/clubEvents/{eventId}/rsvps/{userId}": {
+      "schema": "ClubEventRsvp",
+      "description": "Deduplicated per-member RSVP and waitlist status."
+    },
+    "events/{eventId}": {
+      "schema": "Event",
+      "description": "Club-hosted and independent athletic events with separated format, mode, visibility, schedule, and lifecycle."
+    },
+    "events/{eventId}/privateDetails/{detailId}": {
+      "schema": "EventPrivateDetails",
+      "description": "Attendee-only virtual join links and instructions."
+    },
+    "events/{eventId}/attendees/{userId}": {
+      "schema": "EventAttendee",
+      "description": "Event registrations, interest, waitlist queue, waiver acceptance, check-in, and optional linked activities."
+    },
+    "events/{eventId}/results/{userId}": {
+      "schema": "EventRaceResult",
+      "description": "Official race results and finisher rankings."
+    },
+    "duoChats/{chatId}": {
+      "schema": "DuoChat",
+      "description": "One-to-one crew chat thread and running schedule coordination."
+    },
+    "duoChats/{chatId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Duo chat messages. chatId is composite of both user IDs."
+    },
+    "runs/{runId}": {
+      "schema": "Run",
+      "description": "Shared duo runs and live tracking coordination sessions."
+    },
+    "duoSessions/{sessionId}": {
+      "schema": "DuoSession",
+      "description": "Live real-time session header shared strictly between two Duo participants."
+    },
+    "duoSessions/{sessionId}/participants/{participantId}": {
+      "schema": "DuoSessionParticipant",
+      "description": "Isolated per-participant live telemetry; writable only by participantId == auth.uid, readable only by session participants."
+    },
+    "duoSessions/{sessionId}/participants/{participantId}/routeChunks/{chunkId}": {
+      "schema": "DuoRouteChunk",
+      "description": "Incremental route point chunks for one participant; writable only by participantId == auth.uid, readable only by session participants."
+    },
+    "posts/{postId}": {
+      "schema": "Post",
+      "description": "Instagram-style multi-slide run map and photo posts with public or crewmate-only visibility."
+    },
+    "posts/{postId}/likes/{userId}": {
+      "schema": "PostLike",
+      "description": "Per-user likes on a post."
+    },
+    "posts/{postId}/comments/{commentId}": {
+      "schema": "PostComment",
+      "description": "Public or private-to-author comments on a post."
+    }
+  }
+}
